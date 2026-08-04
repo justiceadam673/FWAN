@@ -1,22 +1,18 @@
-import React, { Children } from "react";
-import { Icon } from "@iconify/react";
+import React from "react";
 
 const FeatureCard = ({ Children, CardHeader, CardParagraph }) => {
   return (
-    <main>
-      <div className='border flex flex-col items-center justify-center  border-black/35 w-full max-lg:max-w-[209px] lg:w-[390px]  lg:h-[330px] px-[20px] rounded-[20px] shadow-[0px_4px_4px_0px_rgba(0,0,0,0.25)] '>
-        {Children}
+    <div className='group bg-white border border-gray-100 rounded-[24px] p-8 h-full flex flex-col items-start justify-start shadow-sm hover:shadow-xl hover:border-[#3D8236]/30 transition-all duration-300'>
+      <div className='mb-6'>{Children}</div>
 
-        <h2 className='lg:text-[20px] text-center text-[14px] mt-[20px] lg:mt-[34px] mb-[13px] leading-[15.535px] poppins-medium text-black lg:leading-[24px]  '>
-          {CardHeader}
-        </h2>
-        <div>
-          <p className='text-[#858EAD]  poppins-regular max-lg:mb-[34px] text-[12px] lg:text-[16px] leading-normal '>
-            {CardParagraph}
-          </p>
-        </div>
-      </div>
-    </main>
+      <h3 className='text-[20px] lg:text-[22px] poppins-semibold text-[#1E1E1E] mb-3 group-hover:text-[#3D8236] transition-colors duration-300'>
+        {CardHeader}
+      </h3>
+
+      <p className='text-gray-600 text-[14px] lg:text-[15px] leading-[160%] font-inter'>
+        {CardParagraph}
+      </p>
+    </div>
   );
 };
 
