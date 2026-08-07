@@ -11,9 +11,7 @@ import { doc, getDoc, setDoc } from "firebase/firestore";
 import { auth, db } from "../../../FireBaseConfig";
 import { toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
-
-import AuthForm from "../components/AuthForm";
-import AuthButton from "../components/AuthButton";
+import { motion } from "framer-motion";
 
 const BuyerSignUp = () => {
   const [formData, setFormData] = useState({
@@ -96,146 +94,290 @@ const BuyerSignUp = () => {
   };
 
   return (
-    <div className='flex px-[20px] py-[31px] lg:w-[1244px] flex-col mx-auto justify-center'>
-      <section className='mb-[10px] lg:mb-[31px]'>
-        <NavLink to={"/role"}>
-          <Icon
-            icon={"ic:round-arrow-back"}
-            className='lg:w-[46px] w-[28px] h-[28px] lg:h-[46px]'
-          />
-        </NavLink>
-      </section>
-      <section className='flex max-lg:items-center w-full lg:gap-[43px]'>
-        <div>
-          <img
-            src={Img}
-            className='w-full h-full hidden lg:flex'
-            alt='signup'
-          />
-        </div>
-        <div>
-          <h1 className='lg:text-[43.545px] text-[28px] leading-[47px] mb-[29px] text-black font-medium ml-[13px]'>
-            Create an account as a Buyer
-          </h1>
-          <p className='lg:text-[19.353px] text-[14px] mb-[23px] leading-[29.03px] font-normal'>
-            Enter your details below
-          </p>
-          <form className='flex flex-col gap-[17px]' onSubmit={handleSignup}>
-            <AuthForm
-              placeholder='Name'
-              type='text'
-              uniqueName='name'
-              onChange={handleChange}
-            />
-            <AuthForm
-              placeholder='Email'
-              type='email'
-              uniqueName='email'
-              onChange={handleChange}
-            />
-            <AuthForm
-              placeholder='Phone number'
-              type='number'
-              uniqueName='phone'
-              onChange={handleChange}
-            />
+    <main className="min-h-screen w-full bg-slate-50 flex items-center justify-center p-4 md:p-8 font-[Poppins] relative overflow-hidden">
+      
+      {/* Background Subtle Accent Glows */}
+      <div className="absolute -top-32 -left-32 w-96 h-96 bg-[#3D8236]/10 rounded-full blur-[120px] pointer-events-none" />
+      <div className="absolute -bottom-32 -right-32 w-96 h-96 bg-[#3D8236]/10 rounded-full blur-[120px] pointer-events-none" />
 
-            {/* Password with toggle */}
-            <div className='relative'>
-              <AuthForm
-                placeholder='Password'
-                type={showPassword ? "text" : "password"}
-                uniqueName='password'
-                onChange={handleChange}
-              />
-              <button
-                type='button'
-                onClick={() => setShowPassword((prev) => !prev)}
-                className='absolute hover:cursor-pointer right-4 md:right-30 top-1/2 transform -translate-y-1/2'
-              >
-                <Icon
-                  icon={showPassword ? "mdi:eye-off" : "mdi:eye"}
-                  width={20}
-                  height={20}
-                />
-              </button>
-            </div>
-
-            {/* Confirm Password with toggle */}
-            <div className='relative'>
-              <AuthForm
-                placeholder='Confirm Password'
-                type={showConfirmPassword ? "text" : "password"}
-                uniqueName='confirmPassword'
-                onChange={handleChange}
-              />
-              <button
-                type='button'
-                onClick={() => setShowConfirmPassword((prev) => !prev)}
-                className='absolute hover:cursor-pointer right-4 md:right-30 top-1/2 transform -translate-y-1/2'
-              >
-                <Icon
-                  icon={showConfirmPassword ? "mdi:eye-off" : "mdi:eye"}
-                  width={20}
-                  height={20}
-                />
-              </button>
-            </div>
-
-            <div className='my-[23px]'>
-              <button
-                type='submit'
-                disabled={loading}
-                className={` max-w-[485px] w-full py-3 hover:cursor-pointer rounded-md text-white font-medium transition ${
-                  loading
-                    ? "bg-gray-400 cursor-not-allowed"
-                    : "bg-[#3D8236] hover:bg-[#2f6a2a]"
-                }`}
-              >
-                {loading ? (
-                  <div className='flex items-center justify-center gap-2'>
-                    <svg
-                      className='animate-spin h-5 w-5 text-white'
-                      xmlns='http://www.w3.org/2000/svg'
-                      fill='none'
-                      viewBox='0 0 24 24'
-                    >
-                      <circle
-                        className='opacity-25'
-                        cx='12'
-                        cy='12'
-                        r='10'
-                        stroke='currentColor'
-                        strokeWidth='4'
-                      ></circle>
-                      <path
-                        className='opacity-75'
-                        fill='currentColor'
-                        d='M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z'
-                      ></path>
-                    </svg>
-                    Creating account...
-                  </div>
-                ) : (
-                  "Create Account"
-                )}
-              </button>
-            </div>
-          </form>
-          <div className='lg:max-w-[485px] max-lg:text-[12px] flex justify-center'>
-            <p>
-              Already have an account?{" "}
-              <NavLink
-                to={"/buyersignin"}
-                className='text-black/70 underline underline-offset-[10px]'
-              >
-                Log in
+      {/* Main Container */}
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+        className="w-full max-w-[1100px] bg-white rounded-[28px] shadow-2xl overflow-hidden border border-gray-100 my-auto"
+      >
+        <div className="grid grid-cols-1 lg:grid-cols-12 min-h-[680px]">
+          
+          {/* Left Hero Image Panel (Hidden on mobile) */}
+          <div className="hidden lg:block lg:col-span-5 relative bg-slate-900 overflow-hidden">
+            <img
+              src={Img}
+              alt="Buyer Registration"
+              className="w-full h-full object-cover opacity-90"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-black/10 flex flex-col justify-between p-10 text-white">
+              <NavLink to="/role">
+                <motion.button
+                  whileHover={{ scale: 1.05, x: -3 }}
+                  whileTap={{ scale: 0.95 }}
+                  className="w-10 h-10 rounded-full bg-white/20 backdrop-blur-md flex items-center justify-center text-white border border-white/20"
+                >
+                  <Icon icon="ic:round-arrow-back" width={22} height={22} />
+                </motion.button>
               </NavLink>
-            </p>
+
+              <div>
+                <span className="text-xs font-semibold tracking-wider uppercase bg-[#3D8236] px-3 py-1 rounded-full text-white inline-block mb-3">
+                  Buyer Onboarding
+                </span>
+                <h3 className="text-2xl font-bold leading-tight">
+                  Join thousands of buyers sourcing fresh produce direct from farms.
+                </h3>
+              </div>
+            </div>
           </div>
+
+          {/* Right Form Panel */}
+          <div className="lg:col-span-7 p-6 sm:p-10 lg:p-12 flex flex-col justify-between">
+            
+            {/* Top Back Navigation (Mobile Only) */}
+            <div className="lg:hidden mb-6 flex items-center justify-between">
+              <NavLink to="/role">
+                <motion.button
+                  whileHover={{ scale: 1.05 }}
+                  whileTap={{ scale: 0.95 }}
+                  className="p-2 rounded-full bg-gray-100 text-gray-700"
+                >
+                  <Icon icon="ic:round-arrow-back" width={20} height={20} />
+                </motion.button>
+              </NavLink>
+
+              <span className="text-xs font-semibold text-[#3D8236] bg-[#3D8236]/10 px-3 py-1 rounded-full">
+                Buyer Registration
+              </span>
+            </div>
+
+            <div className="max-w-md w-full mx-auto my-auto">
+              
+              {/* Header */}
+              <div className="mb-6">
+                <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 tracking-tight">
+                  Create Buyer Account 🛒
+                </h1>
+                <p className="text-gray-500 text-sm md:text-base font-inter mt-1.5">
+                  Enter your details below to start purchasing fresh products.
+                </p>
+              </div>
+
+              {/* Form */}
+              <form onSubmit={handleSignup} className="flex flex-col gap-4">
+                
+                {/* Full Name */}
+                <div>
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-gray-700 mb-1.5">
+                    Full Name
+                  </label>
+                  <div className="relative flex items-center">
+                    <input
+                      type="text"
+                      name="name"
+                      required
+                      placeholder="Jane Doe"
+                      value={formData.name}
+                      onChange={handleChange}
+                      className="w-full bg-gray-50 border border-gray-200 rounded-2xl px-4 py-3 pl-11 text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:border-[#3D8236] focus:bg-white focus:ring-2 focus:ring-[#3D8236]/20 transition-all duration-300"
+                    />
+                    <Icon
+                      icon="lucide:user"
+                      className="absolute left-4 text-gray-400 pointer-events-none"
+                      width={18}
+                      height={18}
+                    />
+                  </div>
+                </div>
+
+                {/* Email Field */}
+                <div>
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-gray-700 mb-1.5">
+                    Email Address
+                  </label>
+                  <div className="relative flex items-center">
+                    <input
+                      type="email"
+                      name="email"
+                      required
+                      placeholder="buyer@example.com"
+                      value={formData.email}
+                      onChange={handleChange}
+                      className="w-full bg-gray-50 border border-gray-200 rounded-2xl px-4 py-3 pl-11 text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:border-[#3D8236] focus:bg-white focus:ring-2 focus:ring-[#3D8236]/20 transition-all duration-300"
+                    />
+                    <Icon
+                      icon="lucide:mail"
+                      className="absolute left-4 text-gray-400 pointer-events-none"
+                      width={18}
+                      height={18}
+                    />
+                  </div>
+                </div>
+
+                {/* Phone Field */}
+                <div>
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-gray-700 mb-1.5">
+                    Phone Number
+                  </label>
+                  <div className="relative flex items-center">
+                    <input
+                      type="tel"
+                      name="phone"
+                      required
+                      placeholder="+234 800 000 0000"
+                      value={formData.phone}
+                      onChange={handleChange}
+                      className="w-full bg-gray-50 border border-gray-200 rounded-2xl px-4 py-3 pl-11 text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:border-[#3D8236] focus:bg-white focus:ring-2 focus:ring-[#3D8236]/20 transition-all duration-300"
+                    />
+                    <Icon
+                      icon="lucide:phone"
+                      className="absolute left-4 text-gray-400 pointer-events-none"
+                      width={18}
+                      height={18}
+                    />
+                  </div>
+                </div>
+
+                {/* Password Field */}
+                <div>
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-gray-700 mb-1.5">
+                    Password
+                  </label>
+                  <div className="relative flex items-center">
+                    <input
+                      type={showPassword ? "text" : "password"}
+                      name="password"
+                      required
+                      placeholder="••••••••"
+                      value={formData.password}
+                      onChange={handleChange}
+                      className="w-full bg-gray-50 border border-gray-200 rounded-2xl px-4 py-3 pl-11 pr-11 text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:border-[#3D8236] focus:bg-white focus:ring-2 focus:ring-[#3D8236]/20 transition-all duration-300"
+                    />
+                    <Icon
+                      icon="lucide:lock"
+                      className="absolute left-4 text-gray-400 pointer-events-none"
+                      width={18}
+                      height={18}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((prev) => !prev)}
+                      className="absolute right-4 text-gray-400 hover:text-gray-600 focus:outline-none"
+                    >
+                      <Icon
+                        icon={showPassword ? "lucide:eye-off" : "lucide:eye"}
+                        width={18}
+                        height={18}
+                      />
+                    </button>
+                  </div>
+                </div>
+
+                {/* Confirm Password Field */}
+                <div>
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-gray-700 mb-1.5">
+                    Confirm Password
+                  </label>
+                  <div className="relative flex items-center">
+                    <input
+                      type={showConfirmPassword ? "text" : "password"}
+                      name="confirmPassword"
+                      required
+                      placeholder="••••••••"
+                      value={formData.confirmPassword}
+                      onChange={handleChange}
+                      className="w-full bg-gray-50 border border-gray-200 rounded-2xl px-4 py-3 pl-11 pr-11 text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:border-[#3D8236] focus:bg-white focus:ring-2 focus:ring-[#3D8236]/20 transition-all duration-300"
+                    />
+                    <Icon
+                      icon="lucide:check-circle"
+                      className="absolute left-4 text-gray-400 pointer-events-none"
+                      width={18}
+                      height={18}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowConfirmPassword((prev) => !prev)}
+                      className="absolute right-4 text-gray-400 hover:text-gray-600 focus:outline-none"
+                    >
+                      <Icon
+                        icon={showConfirmPassword ? "lucide:eye-off" : "lucide:eye"}
+                        width={18}
+                        height={18}
+                      />
+                    </button>
+                  </div>
+                </div>
+
+                {/* Submit Button */}
+                <motion.button
+                  whileHover={{ scale: loading ? 1 : 1.01 }}
+                  whileTap={{ scale: loading ? 1 : 0.98 }}
+                  type="submit"
+                  disabled={loading}
+                  className={`w-full py-3.5 rounded-2xl text-white font-semibold shadow-lg shadow-[#3D8236]/20 transition-all duration-300 mt-3 flex items-center justify-center ${
+                    loading
+                      ? "bg-gray-400 cursor-not-allowed shadow-none"
+                      : "bg-[#3D8236] hover:bg-[#2f6a2a]"
+                  }`}
+                >
+                  {loading ? (
+                    <div className="flex items-center gap-2">
+                      <svg
+                        className="animate-spin h-5 w-5 text-white"
+                        xmlns="http://www.w3.org/2000/svg"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                      >
+                        <circle
+                          className="opacity-25"
+                          cx="12"
+                          cy="12"
+                          r="10"
+                          stroke="currentColor"
+                          strokeWidth="4"
+                        ></circle>
+                        <path
+                          className="opacity-75"
+                          fill="currentColor"
+                          d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"
+                        ></path>
+                      </svg>
+                      <span>Creating Account...</span>
+                    </div>
+                  ) : (
+                    "Create Account"
+                  )}
+                </motion.button>
+              </form>
+
+              {/* Bottom Sign In Redirect */}
+              <div className="text-center mt-6 pt-5 border-t border-gray-100">
+                <p className="text-sm text-gray-600 font-inter">
+                  Already have an account?{" "}
+                  <NavLink
+                    to="/buyersignin"
+                    className="font-semibold text-[#3D8236] hover:underline ml-1"
+                  >
+                    Log in
+                  </NavLink>
+                </p>
+              </div>
+
+            </div>
+
+          </div>
+
         </div>
-      </section>
-    </div>
+      </motion.div>
+
+    </main>
   );
 };
 
