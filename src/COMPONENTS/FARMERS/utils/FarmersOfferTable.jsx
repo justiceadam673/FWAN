@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from "react";
-import { collection, query, where, getDocs } from "firebase/firestore";
-import { db } from "../../../FireBaseConfig";
-import { useAuth } from "../../../context/AuthContext";
+import { useAuth } from "../../../context/HybridAuthContext";
+import { subscribeLiveData } from "../../../services/dataService";
 import { motion, AnimatePresence } from "framer-motion";
 
 const FarmersOffersTable = () => {
@@ -11,26 +10,12 @@ const FarmersOffersTable = () => {
   const [expandedRow, setExpandedRow] = useState(null);
 
   useEffect(() => {
-    const fetchOffers = async () => {
-      try {
-        const offersRef = collection(db, "offers");
-        const q = query(offersRef, where("farmerId", "==", user.uid)); // ✅ farmerId here
-        const snapshot = await getDocs(q);
-        const offersData = snapshot.docs.map((doc) => ({
-          id: doc.id,
-          ...doc.data(),
-        }));
-        setOffers(offersData);
-      } catch (error) {
-        console.error("Error fetching offers:", error);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    if (user?.uid) {
-      fetchOffers();
-    }
+    if (!user?.uid) return undefined;
+    return subscribeLiveData({ area: "offers", onChange: (offersData, error) => {
+      if (error) console.error("Error fetching offers:", error);
+      if (Array.isArray(offersData)) setOffers(offersData);
+      setLoading(false);
+    } });
   }, [user?.uid]);
 
   const toggleRow = (id) => {
@@ -71,7 +56,7 @@ const FarmersOffersTable = () => {
                 onClick={() => toggleRow(offer.id)}
                 className='cursor-pointer hover:bg-gray-50 transition'
               >
-                <td className='px-4 py-2'>{offer.productName || "N/A"}</td>
+                <td className='px-4 py-2'>{offer.product || offer.productName || "N/A"}</td>
                 <td className='px-4 py-2'>₹{offer.offerPrice || "N/A"}</td>
                 <td className='px-4 py-2'>{offer.status || "Pending"}</td>
                 <td className='px-4 py-2'>

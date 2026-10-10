@@ -9,13 +9,7 @@ import {
   ResponsiveContainer,
   CartesianGrid,
 } from "recharts";
-import {
-  collection,
-  getDocs,
-  addDoc,
-  serverTimestamp,
-} from "firebase/firestore";
-import { db } from "../../../FireBaseConfig";
+import { api } from "../../../services/dataService";
 
 const RevenueDashboard = () => {
   const [data, setData] = useState([]);
@@ -27,11 +21,7 @@ const RevenueDashboard = () => {
   }, []);
 
   const fetchRevenue = async () => {
-    const querySnapshot = await getDocs(collection(db, "revenue"));
-    const revenueData = [];
-    querySnapshot.forEach((doc) => {
-      revenueData.push(doc.data());
-    });
+    const revenueData = await api.revenue.list();
 
     const monthOrder = [
       "JAN",
@@ -59,10 +49,10 @@ const RevenueDashboard = () => {
     if (!month || !amount) return alert("Fill both fields!");
 
     try {
-      await addDoc(collection(db, "revenue"), {
+      await api.revenue.add({
         month: month.toUpperCase(),
-        amount: parseFloat(amount),
-        timestamp: serverTimestamp(),
+        year: new Date().getFullYear(),
+        amount: Number(amount),
       });
       alert("Revenue added successfully");
       setMonth("");

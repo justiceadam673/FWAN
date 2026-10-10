@@ -1,6 +1,5 @@
 import { useState } from "react";
-import { collection, addDoc } from "firebase/firestore";
-import { db } from "../../../FireBaseConfig";
+import { api } from "../../../services/dataService";
 
 const RevenueForm = () => {
   const [month, setMonth] = useState("");
@@ -9,10 +8,10 @@ const RevenueForm = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {
-      await addDoc(collection(db, "revenue"), {
+      await api.revenue.add({
         month: month.toUpperCase(),
-        amount: parseInt(amount),
-        timestamp: new Date().toISOString(),
+        year: new Date().getFullYear(),
+        amount: Number(amount),
       });
       alert("Revenue added successfully!");
       setMonth("");

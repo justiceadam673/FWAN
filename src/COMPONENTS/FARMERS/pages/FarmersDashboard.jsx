@@ -2,9 +2,8 @@ import React, { useEffect, useState } from "react";
 import FarmersDashBoardCard from "../components/FarmersDashBoardCard";
 import RevenueChart from "../data/RevenueChart";
 import { useLocation, useNavigate } from "react-router-dom";
-import { collection, query, where, onSnapshot } from "firebase/firestore";
-import { db } from "../../../FireBaseConfig";
-import { useAuth } from "../../../context/AuthContext";
+import { useAuth } from "../../../context/HybridAuthContext";
+import { subscribeLiveData } from "../../../services/dataService";
 import { motion } from "framer-motion";
 
 const FarmersDashboard = () => {
@@ -19,26 +18,11 @@ const FarmersDashboard = () => {
   useEffect(() => {
     if (!currentUser?.uid) return;
 
-    // Fetch farmer's listings count
-    const listingsQuery = query(
-      collection(db, "farmers_listings"),
-      where("userId", "==", currentUser.uid)
-    );
-    const listingsUnsubscribe = onSnapshot(listingsQuery, (snapshot) => {
-      setListingsCount(snapshot.size);
-    });
-
-    // Fetch offers data
-    const offersQuery = query(
-      collection(db, "offers"),
-      where("farmerId", "==", currentUser.uid)
-    );
-    const offersUnsubscribe = onSnapshot(offersQuery, (snapshot) => {
-      const offersData = snapshot.docs.map((doc) => ({
-        id: doc.id,
-        ...doc.data(),
-      }));
-
+    const listingsUnsubscribe = subscribeLiveData({ area: "listings", onChange: (listings) => {
+      if (Array.isArray(listings)) setListingsCount(listings.length);
+    } });
+    const offersUnsubscribe = subscribeLiveData({ area: "offers", onChange: (offersData) => {
+      if (!Array.isArray(offersData)) return;
       // Current Offers: Pending status
       const pendingOffers = offersData.filter(
         (offer) => offer.status === "Pending"
@@ -57,7 +41,7 @@ const FarmersDashboard = () => {
       setCurrentOffers(pendingOffers);
       setPendingPayment(acceptedOffers);
       setRevenue(totalRevenue);
-    });
+    } });
 
     return () => {
       listingsUnsubscribe();

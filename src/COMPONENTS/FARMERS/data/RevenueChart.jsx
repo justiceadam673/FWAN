@@ -9,14 +9,14 @@ import {
   ResponsiveContainer,
   CartesianGrid,
 } from "recharts";
-import { collection, query, where, getDocs } from "firebase/firestore";
-import { db } from "../../../FireBaseConfig";
+import { api } from "../../../services/dataService";
 
 const RevenueChart = ({ farmerId }) => {
   const [chartData, setChartData] = useState([]);
   const [months, setMonths] = useState([]);
   const [selectedMonth, setSelectedMonth] = useState("All Months");
   const [showDropdown, setShowDropdown] = useState(false);
+  const [error, setError] = useState(null);
 
   const monthOrder = [
     "JAN",
@@ -36,73 +36,20 @@ const RevenueChart = ({ farmerId }) => {
   useEffect(() => {
     if (!farmerId) return;
 
-    const fetchRevenueData = async () => {
-      const offersQuery = query(
-        collection(db, "offers"),
-        where("farmerId", "==", farmerId),
-        where("status", "==", "Paid")
-      );
-
-      const querySnapshot = await getDocs(offersQuery);
-      const paidOffers = querySnapshot.docs.map((doc) => {
-        const data = doc.data();
-        let month = "UNK";
-
-        // Check for both possible timestamp formats
-        if (data.paymentDate?.toDate) {
-          month = data.paymentDate
-            .toDate()
-            .toLocaleString("default", { month: "short" })
-            .toUpperCase();
-        } else if (data.timestamp?.toDate) {
-          month = data.timestamp
-            .toDate()
-            .toLocaleString("default", { month: "short" })
-            .toUpperCase();
-        } else if (data.date?.toDate) {
-          month = data.date
-            .toDate()
-            .toLocaleString("default", { month: "short" })
-            .toUpperCase();
-        } else if (typeof data.date === "string") {
-          // Handle string dates if needed
-          const dateObj = new Date(data.date);
-          if (!isNaN(dateObj)) {
-            month = dateObj
-              .toLocaleString("default", { month: "short" })
-              .toUpperCase();
-          }
-        }
-
-        return {
-          id: doc.id,
-          ...data,
-          month,
-          amount: parseFloat(data.totalValue) || 0,
-        };
-      });
-
-      // Group by month and sum amounts
-      const monthlyData = paidOffers.reduce((acc, offer) => {
-        if (!acc[offer.month]) {
-          acc[offer.month] = { month: offer.month, amount: 0 };
-        }
-        acc[offer.month].amount += offer.amount;
-        return acc;
-      }, {});
-
-      // Convert to array, filter out invalid months, and sort
-      const sortedData = Object.values(monthlyData)
-        .filter((item) => monthOrder.includes(item.month))
-        .sort(
-          (a, b) => monthOrder.indexOf(a.month) - monthOrder.indexOf(b.month)
-        );
-
+    let cancelled = false;
+    api.revenue.summary(new Date().getFullYear()).then((summary) => {
+      if (cancelled) return;
+      const sortedData = (summary.months || [])
+        .map((item) => ({ month: String(item.month).slice(0, 3).toUpperCase(), amount: Number(item.total) || 0 }))
+        .filter((item) => monthOrder.includes(item.month) && item.amount > 0)
+        .sort((left, right) => monthOrder.indexOf(left.month) - monthOrder.indexOf(right.month));
       setChartData(sortedData);
       setMonths(sortedData.map((item) => item.month));
-    };
-
-    fetchRevenueData();
+      setError(null);
+    }).catch((requestError) => {
+      if (!cancelled) setError(requestError.message);
+    });
+    return () => { cancelled = true; };
   }, [farmerId]);
 
   const handleMonthSelect = (month) => {
@@ -145,6 +92,8 @@ const RevenueChart = ({ farmerId }) => {
           </ul>
         )}
       </div>
+
+      {error && <p role="alert" className="mb-2 text-sm text-red-700">{error}</p>}
 
       <ResponsiveContainer
         width='100%'
