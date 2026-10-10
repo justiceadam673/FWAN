@@ -1,55 +1,24 @@
 import React, { useEffect, useState } from "react";
 import { Icon } from "@iconify/react";
 import { useNavigate } from "react-router-dom";
-import { db, auth } from "../FireBaseConfig";
-import { collection, query, where, onSnapshot } from "firebase/firestore";
+import { useAuth } from "../context/HybridAuthContext";
+import { subscribeLiveData } from "../services/dataService";
 
 const NotificationBell = ({ withText }) => {
   const [unreadCount, setUnreadCount] = useState(0);
   const [showTooltip, setShowTooltip] = useState(false);
   const [latestNotification, setLatestNotification] = useState(null);
   const navigate = useNavigate();
+  const { user } = useAuth();
 
   useEffect(() => {
-    const unsubscribe = auth.onAuthStateChanged((user) => {
-      if (user) {
-        // Query for unread count
-        const unreadQuery = query(
-          collection(db, "notifications"),
-          where("userId", "==", user.uid),
-          where("read", "==", false)
-        );
-
-        // Query for latest notification
-        const latestQuery = query(
-          collection(db, "notifications"),
-          where("userId", "==", user.uid),
-          orderBy("timestamp", "desc"),
-          limit(1)
-        );
-
-        const unsubscribeUnread = onSnapshot(unreadQuery, (snapshot) => {
-          setUnreadCount(snapshot.size);
-        });
-
-        const unsubscribeLatest = onSnapshot(latestQuery, (snapshot) => {
-          if (!snapshot.empty) {
-            setLatestNotification({
-              id: snapshot.docs[0].id,
-              ...snapshot.docs[0].data(),
-            });
-          }
-        });
-
-        return () => {
-          unsubscribeUnread();
-          unsubscribeLatest();
-        };
-      }
-    });
-
-    return () => unsubscribe();
-  }, []);
+    if (!user?.uid) return undefined;
+    return subscribeLiveData({ area: "notifications", args: [{ limit: 30 }], onChange: (result) => {
+      const items = Array.isArray(result) ? result : result?.data || [];
+      setUnreadCount(items.filter((item) => !item.read).length);
+      setLatestNotification(items[0] || null);
+    } });
+  }, [user?.uid]);
 
   return (
     <div className='relative'>
@@ -96,7 +65,7 @@ const NotificationBell = ({ withText }) => {
                 {latestNotification.message}
               </p>
               <p className='text-xs text-gray-500 mt-1'>
-                {latestNotification.timestamp?.toDate().toLocaleTimeString()}
+                {latestNotification.timestamp ? new Date(latestNotification.timestamp).toLocaleTimeString() : ""}
               </p>
             </div>
           )}

@@ -1,15 +1,6 @@
 import React, { useEffect, useState } from "react";
-import { db, auth } from "../FireBaseConfig";
-import {
-  collection,
-  query,
-  where,
-  orderBy,
-  onSnapshot,
-  updateDoc,
-  doc,
-  writeBatch,
-} from "firebase/firestore";
+import { useAuth } from "../context/HybridAuthContext";
+import { api, subscribeLiveData } from "../services/dataService";
 import { useNavigate } from "react-router-dom";
 import { Icon } from "@iconify/react";
 import NotificationBell from "./FarmersNotificationBell";
@@ -18,49 +9,29 @@ const BuyersNotificationPage = () => {
   const [notifications, setNotifications] = useState([]);
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
+  const { user } = useAuth();
 
   useEffect(() => {
-    const unsubscribeAuth = auth.onAuthStateChanged((user) => {
-      if (user) {
-        const q = query(
-          collection(db, "notifications"),
-          where("userId", "==", user.uid),
-          orderBy("timestamp", "desc")
-        );
-
-        const unsubscribeSnapshot = onSnapshot(q, (snapshot) => {
-          const notifData = snapshot.docs.map((doc) => ({
-            id: doc.id,
-            ...doc.data(),
-          }));
-          setNotifications(notifData);
-          setLoading(false);
-        });
-
-        return () => unsubscribeSnapshot();
-      } else {
-        navigate("/login");
+    if (!user?.uid) return undefined;
+    return subscribeLiveData({ area: "notifications", args: [{ limit: 30 }], onChange: (result, error) => {
+      if (error) {
+        setLoading(false);
+        return;
       }
-    });
-
-    return () => unsubscribeAuth();
-  }, [navigate]);
+      const items = Array.isArray(result) ? result : result?.data || [];
+      setNotifications(items);
+      setLoading(false);
+    } });
+  }, [user?.uid]);
 
   const markAsRead = async (id) => {
-    const notifRef = doc(db, "notifications", id);
-    await updateDoc(notifRef, { read: true });
+    await api.notifications.read(id);
+    setNotifications((items) => items.map((item) => item.id === id ? { ...item, read: true } : item));
   };
 
   const markAllAsRead = async () => {
-    const batch = writeBatch(db);
-    notifications
-      .filter((notif) => !notif.read)
-      .forEach((notif) => {
-        const notifRef = doc(db, "notifications", notif.id);
-        batch.update(notifRef, { read: true });
-      });
-
-    await batch.commit();
+    await api.notifications.readAll();
+    setNotifications((items) => items.map((item) => ({ ...item, read: true })));
   };
 
   const getNotificationIcon = (type) => {
