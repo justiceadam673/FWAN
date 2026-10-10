@@ -86,7 +86,6 @@ export async function mirrorRegister({ name, email, phone, password, role }) {
   if (!userSnap.exists()) {
     await setDoc(userRef, { uid: user.uid, name, email, phone, role, createdAt: new Date() });
   }
-  await sendEmailVerification(user);
   await signOut(auth);
   return normalizeUser(user, { name, email, phone, role });
 }

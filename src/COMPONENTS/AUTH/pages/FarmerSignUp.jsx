@@ -3,6 +3,12 @@ import { Icon } from "@iconify/react";
 import Img from "../../../assets/img/signupimg.png";
 import { NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../../../context/HybridAuthContext";
+import { api } from "../../../services/dataService";
+import VerificationPrompt, {
+  clearVerificationCooldown,
+  startVerificationCooldown,
+  useVerificationCooldown,
+} from "../components/VerificationPrompt";
 import { toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import { motion } from "framer-motion";
@@ -19,6 +25,10 @@ const FarmerSignUp = () => {
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [verificationResult, setVerificationResult] = useState(false);
+  const [verificationMessage, setVerificationMessage] = useState("");
+  const [resending, setResending] = useState(false);
+  const [cooldown, setCooldown] = useVerificationCooldown();
 
   const navigate = useNavigate();
   const { signUp } = useAuth();
@@ -41,6 +51,18 @@ const FarmerSignUp = () => {
 
     try {
       const result = await signUp({ name: formData.name, email: formData.email, phone: formData.phone, password: formData.password, role: "farmer" });
+      if (typeof result?.emailSent === "boolean") {
+        setVerificationMessage(result.emailSent
+          ? `We sent a verification link to ${formData.email}. Click it, then sign in.`
+          : result.message || "We couldn't send the verification email. Please try again.");
+        setVerificationResult(true);
+        if (result.emailSent) setCooldown(startVerificationCooldown());
+        else {
+          clearVerificationCooldown();
+          setCooldown(0);
+        }
+        return;
+      }
       toast.success(result?.message || "Verification email sent! Please check your inbox.");
       navigate("/farmersignin");
     } catch (error) {
@@ -48,6 +70,25 @@ const FarmerSignUp = () => {
       toast.error(error.message || "Something went wrong. Try again.");
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleResendVerification = async () => {
+    setResending(true);
+    try {
+      const result = await api.auth.resendVerification(formData.email);
+      setVerificationMessage(result?.message || `A verification link was sent to ${formData.email}.`);
+      setCooldown(startVerificationCooldown());
+      toast.success(result?.message || "Verification email sent.");
+    } catch (error) {
+      if (error.status === 429 || error.code === "cooldown") {
+        setCooldown(startVerificationCooldown());
+        toast.error("Please wait a minute before requesting another email");
+      } else {
+        toast.error(error.message || "Could not resend the verification email.");
+      }
+    } finally {
+      setResending(false);
     }
   };
 
@@ -65,8 +106,22 @@ const FarmerSignUp = () => {
         className='w-full max-w-[1100px] bg-white rounded-[28px] shadow-2xl overflow-hidden border border-gray-100 my-auto'
       >
         <div className='grid grid-cols-1 lg:grid-cols-12 min-h-[680px]'>
+          {verificationResult && (
+            <div className='lg:col-span-12 flex items-center justify-center p-6 sm:p-10'>
+              <div className='w-full max-w-md'>
+                <VerificationPrompt
+                  message={verificationMessage}
+                  email={formData.email}
+                  seconds={cooldown}
+                  loading={resending}
+                  onResend={handleResendVerification}
+                  signInPath='/farmersignin'
+                />
+              </div>
+            </div>
+          )}
           {/* Left Hero Image Panel (Hidden on mobile) */}
-          <div className='hidden lg:block lg:col-span-5 relative bg-slate-900 overflow-hidden'>
+          <div className={`hidden lg:block lg:col-span-5 relative bg-slate-900 overflow-hidden ${verificationResult ? "hidden" : ""}`}>
             <img
               src={Img}
               alt='Farmer Registration'
@@ -96,7 +151,7 @@ const FarmerSignUp = () => {
           </div>
 
           {/* Right Form Panel */}
-          <div className='lg:col-span-7 p-6 sm:p-10 lg:p-12 flex flex-col justify-between'>
+          <div className={`lg:col-span-7 p-6 sm:p-10 lg:p-12 flex flex-col justify-between ${verificationResult ? "hidden" : ""}`}>
             {/* Top Back Navigation (Mobile Only) */}
             <div className='lg:hidden mb-6 flex items-center justify-between'>
               <NavLink to='/role'>
