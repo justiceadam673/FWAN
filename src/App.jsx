@@ -50,13 +50,13 @@ const router = createBrowserRouter(
         <Route element={<BuyersDashBoardLayout />}>
           <Route
             path='/buyersnotifications'
-            element={<BuyersNotificationPage />}
+            element={<ProtectedRoute allowedRole="buyer"><BuyersNotificationPage /></ProtectedRoute>}
           />
 
           <Route
             path='/buyersoverview'
             element={
-              <ProtectedRoute>
+              <ProtectedRoute allowedRole="buyer">
                 <BuyersDashboard />
               </ProtectedRoute>
             }
@@ -64,7 +64,7 @@ const router = createBrowserRouter(
           <Route
             path='/buyerscart'
             element={
-              <ProtectedRoute>
+              <ProtectedRoute allowedRole="buyer">
                 <BuyersCart />
               </ProtectedRoute>
             }
@@ -72,15 +72,15 @@ const router = createBrowserRouter(
           <Route
             path='/buyershistory'
             element={
-              <ProtectedRoute>
+              <ProtectedRoute allowedRole="buyer">
                 <BuyersHistory />
               </ProtectedRoute>
             }
           />
           <Route
-            path='/buyerstracking'
+            path='/buyerstracking/:orderId?'
             element={
-              <ProtectedRoute>
+              <ProtectedRoute allowedRole="buyer">
                 <BuyersTracking />
               </ProtectedRoute>
             }
@@ -88,7 +88,7 @@ const router = createBrowserRouter(
           <Route
             path='/buyersprofile'
             element={
-              <ProtectedRoute>
+              <ProtectedRoute allowedRole="buyer">
                 <BuyersProfile />
               </ProtectedRoute>
             }
@@ -100,13 +100,13 @@ const router = createBrowserRouter(
         <Route element={<FarmersDashBoardLayout />}>
           <Route
             path='/farmersnotifications'
-            element={<FarmersNotificationPage />}
+            element={<ProtectedRoute allowedRole="farmer"><FarmersNotificationPage /></ProtectedRoute>}
           />
 
           <Route
             path='/farmersoverview'
             element={
-              <ProtectedRoute>
+              <ProtectedRoute allowedRole="farmer">
                 <FarmersDashboard />
               </ProtectedRoute>
             }
@@ -114,7 +114,7 @@ const router = createBrowserRouter(
           <Route
             path='/farmerslisting'
             element={
-              <ProtectedRoute>
+              <ProtectedRoute allowedRole="farmer">
                 <FarmersListings />
               </ProtectedRoute>
             }
@@ -122,7 +122,7 @@ const router = createBrowserRouter(
           <Route
             path='/farmersoffers'
             element={
-              <ProtectedRoute>
+              <ProtectedRoute allowedRole="farmer">
                 <FarmersOffers />
               </ProtectedRoute>
             }
@@ -130,15 +130,15 @@ const router = createBrowserRouter(
           <Route
             path='/farmershistory'
             element={
-              <ProtectedRoute>
+              <ProtectedRoute allowedRole="farmer">
                 <FarmersHistory />
               </ProtectedRoute>
             }
           />
           <Route
-            path='/farmerstracking'
+            path='/farmerstracking/:orderId?'
             element={
-              <ProtectedRoute>
+              <ProtectedRoute allowedRole="farmer">
                 <FarmersTracking />
               </ProtectedRoute>
             }
@@ -146,7 +146,7 @@ const router = createBrowserRouter(
           <Route
             path='/farmersprofile'
             element={
-              <ProtectedRoute>
+              <ProtectedRoute allowedRole="farmer">
                 <FarmersProfile />
               </ProtectedRoute>
             }

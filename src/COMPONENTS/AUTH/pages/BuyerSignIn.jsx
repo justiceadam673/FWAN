@@ -2,13 +2,8 @@ import React, { useState } from "react";
 import { Icon } from "@iconify/react";
 import Img from "../../../assets/img/signinimg.png";
 import { NavLink, useNavigate } from "react-router-dom";
-import {
-  signInWithEmailAndPassword,
-  signOut,
-  sendPasswordResetEmail,
-} from "firebase/auth";
-import { doc, getDoc } from "firebase/firestore";
-import { auth, db } from "../../../FireBaseConfig";
+import { useAuth } from "../../../context/HybridAuthContext";
+import { api } from "../../../services/dataService";
 import { toast } from "react-toastify";
 import { motion, AnimatePresence } from "framer-motion";
 
@@ -19,6 +14,7 @@ const BuyerSignIn = () => {
   const [formData, setFormData] = useState({ email: "", password: "" });
 
   const navigate = useNavigate();
+  const { signIn } = useAuth();
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -30,49 +26,12 @@ const BuyerSignIn = () => {
     setLoading(true);
 
     try {
-      const userCredential = await signInWithEmailAndPassword(
-        auth,
-        formData.email,
-        formData.password
-      );
-      const user = userCredential.user;
-      await user.reload();
-
-      if (!user.emailVerified) {
-        toast.error("Please verify your email before logging in.");
-        setLoading(false);
-        return;
-      }
-
-      const userRef = doc(db, "users", user.uid);
-      const userSnap = await getDoc(userRef);
-
-      if (!userSnap.exists()) {
-        toast.error("User record not found. Please sign up again.");
-        await signOut(auth);
-        setLoading(false);
-        return;
-      }
-
-      const data = userSnap.data();
-      if (data.role !== "buyer") {
-        toast.error("This email is not registered as a buyer.");
-        await signOut(auth);
-        setLoading(false);
-        return;
-      }
-
+      await signIn(formData.email, formData.password, "buyer");
       toast.success("Logged in successfully!");
       navigate("/buyersoverview");
     } catch (error) {
       console.error("Login Error:", error);
-      if (error.code === "auth/user-not-found") {
-        toast.error("No account found with this email.");
-      } else if (error.code === "auth/wrong-password") {
-        toast.error("Incorrect password.");
-      } else {
-        toast.error("Something went wrong. Try again.");
-      }
+      toast.error(error.message || "Something went wrong. Try again.");
       setLoading(false);
     }
   };
@@ -88,17 +47,11 @@ const BuyerSignIn = () => {
   const confirmPasswordReset = async () => {
     setShowResetModal(false);
     try {
-      await sendPasswordResetEmail(auth, formData.email);
-      toast.success("Password reset link sent! Check your inbox.");
+      const result = await api.auth.forgotPassword(formData.email);
+      toast.success(result?.message || "Password reset link sent! Check your inbox.");
     } catch (error) {
       console.error("Reset Error:", error);
-      if (error.code === "auth/user-not-found") {
-        toast.error("No account found with this email.");
-      } else if (error.code === "auth/invalid-email") {
-        toast.error("Invalid email address.");
-      } else {
-        toast.error("Could not send reset link. Try again.");
-      }
+      toast.error(error.message || "Could not send reset link. Try again.");
     }
   };
 

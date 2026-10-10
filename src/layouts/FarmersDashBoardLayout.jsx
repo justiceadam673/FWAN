@@ -1,16 +1,26 @@
 import React, { useState, useEffect } from "react";
 import { Outlet, useNavigate } from "react-router-dom";
 import { Icon } from "@iconify/react";
-import { signOut, onAuthStateChanged } from "firebase/auth";
+import { onAuthStateChanged } from "firebase/auth";
 import { auth } from "../FireBaseConfig";
 import { toast } from "react-toastify";
 import { motion, AnimatePresence } from "framer-motion";
+import { useAuth } from "../context/HybridAuthContext";
+import BackendStatusBadge from "../COMPONENTS/BackendStatusBadge";
 
 const FarmersDashBoardLayout = () => {
   const [user, setUser] = useState(null);
   const [avatarUrl, setAvatarUrl] = useState("");
   const [showLogoutModal, setShowLogoutModal] = useState(false);
   const navigate = useNavigate();
+  const { user: hybridUser, signOut: hybridSignOut } = useAuth();
+
+  useEffect(() => {
+    if (hybridUser) {
+      setUser(hybridUser);
+      updateAvatarUrl(hybridUser);
+    }
+  }, [hybridUser]);
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
@@ -55,7 +65,7 @@ const FarmersDashBoardLayout = () => {
 
   const handleLogout = async () => {
     try {
-      await signOut(auth);
+      await hybridSignOut();
       toast.success("Logged out successfully!");
       navigate("/role");
     } catch (error) {
@@ -159,6 +169,7 @@ const FarmersDashBoardLayout = () => {
           transition={{ duration: 0.5 }}
           className="flex items-center gap-4"
         >
+          <BackendStatusBadge />
           {/* Notification Bell Slot */}
           <button
             type="button"

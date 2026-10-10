@@ -2,13 +2,7 @@ import React, { useState } from "react";
 import { Icon } from "@iconify/react";
 import Img from "../../../assets/img/signupimg.png";
 import { NavLink, useNavigate } from "react-router-dom";
-import {
-  createUserWithEmailAndPassword,
-  sendEmailVerification,
-  signOut,
-} from "firebase/auth";
-import { doc, getDoc, setDoc } from "firebase/firestore";
-import { auth, db } from "../../../FireBaseConfig";
+import { useAuth } from "../../../context/HybridAuthContext";
 import { toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import { motion } from "framer-motion";
@@ -27,6 +21,7 @@ const BuyerSignUp = () => {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   const navigate = useNavigate();
+  const { signUp } = useAuth();
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -45,49 +40,12 @@ const BuyerSignUp = () => {
     }
 
     try {
-      const userCredential = await createUserWithEmailAndPassword(
-        auth,
-        formData.email,
-        formData.password
-      );
-
-      const user = userCredential.user;
-
-      const userRef = doc(db, "users", user.uid);
-      const userSnap = await getDoc(userRef);
-
-      if (userSnap.exists()) {
-        const existingRole = userSnap.data().role;
-        toast.error(`This email is already registered as a ${existingRole}.`);
-        await signOut(auth);
-        setLoading(false);
-        return;
-      }
-
-      await setDoc(userRef, {
-        uid: user.uid,
-        name: formData.name,
-        email: formData.email,
-        phone: formData.phone,
-        role: "buyer",
-        createdAt: new Date(),
-      });
-
-      await sendEmailVerification(user);
-      toast.success("Verification email sent! Please check your inbox.");
-      await signOut(auth);
+      const result = await signUp({ name: formData.name, email: formData.email, phone: formData.phone, password: formData.password, role: "buyer" });
+      toast.success(result?.message || "Verification email sent! Please check your inbox.");
       navigate("/buyersignin");
     } catch (error) {
       console.error("Signup Error:", error);
-      if (error.code === "auth/email-already-in-use") {
-        toast.error("Email already in use. Try logging in.");
-      } else if (error.code === "auth/invalid-email") {
-        toast.error("Invalid email address.");
-      } else if (error.code === "auth/weak-password") {
-        toast.error("Password should be at least 6 characters.");
-      } else {
-        toast.error("Something went wrong. Try again.");
-      }
+      toast.error(error.message || "Something went wrong. Try again.");
     } finally {
       setLoading(false);
     }
