@@ -3,45 +3,30 @@ import Star from "../../../assets/img/star.png";
 import { Icon } from "@iconify/react";
 import Logo from "../../../assets/img/fwan.png";
 import MakeOffer from "../modals/MakeOffer";
-import { db, auth } from "../../../FireBaseConfig";
-import {
-  collection,
-  addDoc,
-  getDocs,
-  query,
-  where,
-  serverTimestamp,
-  orderBy,
-} from "firebase/firestore";
+import { useAuth } from "../../../context/HybridAuthContext";
+import { api } from "../../../services/dataService";
 
 const AddListingModal = ({ onClose, onMakeOffer, product }) => {
   const [makeOffer, setMakeOffer] = useState(false);
   const [showReviewForm, setShowReviewForm] = useState(false);
   const [rating, setRating] = useState(0);
   const [comment, setComment] = useState("");
-  const [user, setUser] = useState(null);
   const [hasReviewed, setHasReviewed] = useState(false);
   const [allReviews, setAllReviews] = useState([]);
   const [submitting, setSubmitting] = useState(false);
+  const { currentUser: user } = useAuth();
 
   useEffect(() => {
-    const unsubscribe = auth.onAuthStateChanged(async (currentUser) => {
-      setUser(currentUser);
-      if (currentUser) {
-        const reviewsRef = collection(
-          db,
-          "farmers_listings",
-          product.id,
-          "reviews"
-        );
-        const q = query(reviewsRef, where("uid", "==", currentUser.uid));
-        const querySnapshot = await getDocs(q);
-        setHasReviewed(!querySnapshot.empty);
-      }
-    });
-
-    return () => unsubscribe();
-  }, [product.id]);
+    if (!user) {
+      setHasReviewed(false);
+      return undefined;
+    }
+    let cancelled = false;
+    api.listings.reviews(product.id).then((reviews) => {
+      if (!cancelled) setHasReviewed(reviews.some((review) => (review.uid || review.userId) === user.uid));
+    }).catch((error) => console.error("Error loading reviews:", error));
+    return () => { cancelled = true; };
+  }, [product.id, user?.uid]);
 
   // const fetchReviews = async () => {
   //   const reviewsRef = collection(
@@ -60,28 +45,12 @@ const AddListingModal = ({ onClose, onMakeOffer, product }) => {
   // };
 
   const fetchReviews = useCallback(async () => {
-    const reviewsRef = collection(
-      db,
-      "farmers_listings",
-      product.id,
-      "reviews"
-    );
-    const q = query(reviewsRef, orderBy("timestamp", "desc"));
-    const querySnapshot = await getDocs(q);
-    const fetchedReviews = querySnapshot.docs.map((doc) => ({
-      id: doc.id,
-      ...doc.data(),
-    }));
-    setAllReviews(fetchedReviews);
+    setAllReviews(await api.listings.reviews(product.id));
   }, [product.id]);
 
   useEffect(() => {
     fetchReviews();
   }, [fetchReviews]);
-
-  useEffect(() => {
-    fetchReviews();
-  }, [product.id]);
 
   const handleAddReview = async () => {
     if (!user) {
@@ -106,34 +75,9 @@ const AddListingModal = ({ onClose, onMakeOffer, product }) => {
     if (submitting) return;
     setSubmitting(true);
 
-    const newReview = {
-      reviewer: user.displayName || user.email?.split("@")[0] || "Anonymous",
-      userId: user.uid,
-      rating,
-      comment,
-      date: new Date().toLocaleDateString(),
-
-      timestamp: serverTimestamp(),
-    };
-
     try {
-      const reviewRef = collection(
-        db,
-        "farmers_listings",
-        product.id,
-        "reviews"
-      );
-      await addDoc(reviewRef, newReview);
-
+      await api.listings.addReview(product.id, { rating, comment });
       await fetchReviews();
-
-      setAllReviews((prev) => [
-        {
-          ...newReview,
-          timestamp: new Date(), // For immediate display
-        },
-        ...prev,
-      ]);
 
       setShowReviewForm(false);
       setHasReviewed(true);

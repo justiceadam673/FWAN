@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Icon } from "@iconify/react";
-import { db, auth } from "../../../FireBaseConfig";
-import { addDoc, collection, serverTimestamp } from "firebase/firestore";
+import { useAuth } from "../../../context/HybridAuthContext";
+import { api } from "../../../services/dataService";
 
 const MakeOffer = ({ product, onOff }) => {
   // const [offerPrice, setOfferPrice] = useState("");
@@ -9,17 +9,17 @@ const MakeOffer = ({ product, onOff }) => {
   const [deliveryDate, setDeliveryDate] = useState("");
   const [deliveryLocation, setDeliveryLocation] = useState("");
   const [messageToFarmer, setMessageToFarmer] = useState("");
+  const { currentUser } = useAuth();
 
   const productPrice = product?.price
-    ? parseFloat(product.price.replace(/,/g, ""))
+    ? Number(String(product.price).replace(/,/g, ""))
     : 0;
   const calculatedPrice = quantity
     ? (productPrice * parseFloat(quantity)).toFixed(2)
     : "";
 
   const handleSubmit = async () => {
-    const user = auth.currentUser;
-    if (!user) {
+    if (!currentUser) {
       alert("Please log in to make an offer.");
       return;
     }
@@ -34,25 +34,15 @@ const MakeOffer = ({ product, onOff }) => {
       return;
     }
 
-    const newOffer = {
-      listingId: product.id,
-      farmerId: product.userId,
-      buyerId: user.uid,
-      buyerName:
-        user.displayName || user.email.split("@")[0] || "Unknown Buyer",
-      product: product.name,
-      deliveryDate: deliveryDate,
-      deliveryLocation: deliveryLocation,
-      messageToFarmer: messageToFarmer,
-      offerPrice: productPrice,
-      quantity: parseInt(quantity),
-      totalValue: calculatedPrice,
-      status: "Pending",
-      timestamp: serverTimestamp(),
-    };
-
     try {
-      await addDoc(collection(db, "offers"), newOffer);
+      await api.offers.create({
+        listingId: product.id,
+        quantity: Number.parseInt(quantity, 10),
+        offerPrice: productPrice,
+        deliveryDate,
+        deliveryLocation,
+        messageToFarmer,
+      });
       alert("Offer sent successfully!");
       onOff(); // close the modal
     } catch (error) {
