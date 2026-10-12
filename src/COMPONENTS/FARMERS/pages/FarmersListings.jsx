@@ -2,31 +2,23 @@ import React, { useState, useEffect } from "react";
 import { Icon } from "@iconify/react";
 import { productList } from "../data/productsData";
 import FarmersListingCard from "../components/FarmersListingCard";
-import { db, auth, storage } from "../../../FireBaseConfig";
-import uploadToImgBB from "../utils/uploadToImgBB";
-import {
-  collection,
-  addDoc,
-  getDocs,
-  query,
-  where,
-  serverTimestamp,
-  updateDoc,
-  deleteDoc,
-  doc,
-} from "firebase/firestore";
-import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
+import { useAuth } from "../../../context/HybridAuthContext";
+import { api, subscribeLiveData } from "../../../services/dataService";
 import toast, { Toaster } from "react-hot-toast";
+import { motion, AnimatePresence } from "framer-motion";
 
 const FarmersListings = () => {
   const [filter, setFilter] = useState("All");
+  const [searchTerm, setSearchTerm] = useState("");
   const [listings, setListings] = useState([]);
   const [showModal, setShowModal] = useState(false);
   const [imageFile, setImageFile] = useState(null);
   const [imagePreview, setImagePreview] = useState(null);
   const [errors, setErrors] = useState({});
+  const [loadError, setLoadError] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
-  const imgbbApiKey = import.meta.env.VITE_IMGBB_API_KEY;
+  const { currentUser } = useAuth();
+
   const [newProduct, setNewProduct] = useState({
     product: "",
     defaultQuantity: "",
@@ -37,96 +29,40 @@ const FarmersListings = () => {
     harvestDate: "",
   });
 
+  // Fetch listings & calculate sold quantities from offers
   useEffect(() => {
-    const fetchListingsWithOffers = async () => {
-      const user = auth.currentUser;
-      if (!user) return;
+    const fetchListingsWithOffers = () => {
+      if (!currentUser) return;
 
-      try {
-        // 1. Fetch the user's listings
-        const listingsQuery = query(
-          collection(db, "farmers_listings"),
-          where("userId", "==", user.uid)
-        );
-        const listingsSnapshot = await getDocs(listingsQuery);
-
-        // 2. Process each listing with error handling
-        const listingsData = await Promise.all(
-          listingsSnapshot.docs.map(async (doc) => {
-            try {
-              const listing = doc.data();
-
-              // 3. Calculate sold quantity from completed offers
-              let totalSold = 0;
-              try {
-                const completedOffersQuery = query(
-                  collection(db, "offers"),
-                  where("listingId", "==", doc.id),
-                  where("status", "in", ["Accepted", "Paid", "Completed"]),
-                  where("farmerId", "==", user.uid)
-                );
-                const offersSnapshot = await getDocs(completedOffersQuery);
-                totalSold = offersSnapshot.docs.reduce((sum, offerDoc) => {
-                  return sum + (parseFloat(offerDoc.data().quantity) || 0);
-                }, 0);
-              } catch (error) {
-                console.log("Couldn't calculate sold quantity:", error);
-              }
-
-              // 4. Get current quantity
-              const [currentQty, unit] = listing.quantity.split(" ");
-              const remainingQty = Math.max(
-                0,
-                parseFloat(currentQty) - totalSold
-              );
-
-              // 5. Count all offers for this listing
-              let offersCount = 0;
-              try {
-                const offersQuery = query(
-                  collection(db, "offers"),
-                  where("listingId", "==", doc.id),
-                  where("farmerId", "==", user.uid)
-                );
-                const offersSnapshot = await getDocs(offersQuery);
-                offersCount = offersSnapshot.size;
-              } catch (error) {
-                console.log("Couldn't count offers:", error);
-              }
-
-              return {
-                id: doc.id,
-                ...listing,
-                quantity: `${remainingQty} ${unit}`.trim(),
-                status: remainingQty <= 0 ? "Sold Out" : listing.status,
-                offers: offersCount,
-              };
-            } catch (error) {
-              console.error("Error processing listing:", error);
-              return null;
-            }
-          })
-        );
-
-        setListings(listingsData.filter(Boolean));
-      } catch (error) {
-        console.error("Error fetching listings:", error);
-        toast.error("Failed to load listings. Please try again.");
-      }
+      return subscribeLiveData({ area: "listings", onChange: (items, error) => {
+        if (error) {
+          setLoadError(error.message || "Failed to load listings.");
+          console.error("Error fetching listings:", error);
+          toast.error("Failed to load listings. Please try again.");
+        } else if (Array.isArray(items)) {
+          setLoadError(null);
+          setListings(items);
+        }
+      } });
     };
 
-    fetchListingsWithOffers();
-  }, []);
+    const unsubscribe = fetchListingsWithOffers();
+    return () => unsubscribe?.();
+  }, [currentUser?.uid]);
 
   const handleProductChange = (product) => {
     const selected = productList[product];
-    setNewProduct({
-      ...newProduct,
-      product,
-      defaultQuantity: selected.quantity,
-      quantity: "",
-      price: selected.price,
-    });
+    if (selected) {
+      setNewProduct({
+        ...newProduct,
+        product,
+        defaultQuantity: selected.quantity || "",
+        quantity: "",
+        price: selected.price || "",
+      });
+    } else {
+      setNewProduct({ ...newProduct, product });
+    }
   };
 
   const validateForm = () => {
@@ -146,7 +82,7 @@ const FarmersListings = () => {
 
     if (newProduct.quantity) {
       if (isNaN(Number(newProduct.quantity))) {
-        newErrors.quantity = "Quantity must be a number";
+        newErrors.quantity = "Must be a valid number";
       } else if (Number(newProduct.quantity) <= 0) {
         newErrors.quantity = "Quantity must be greater than 0";
       }
@@ -157,14 +93,13 @@ const FarmersListings = () => {
   };
 
   const handleAddListing = async () => {
-    const user = auth.currentUser;
-    if (!user) {
+    if (!currentUser) {
       toast.error("Please log in to add a listing.");
       return;
     }
 
     if (!validateForm()) {
-      toast.error("Please correct the errors in the form.");
+      toast.error("Please fill in all required fields correctly.");
       return;
     }
 
@@ -174,34 +109,33 @@ const FarmersListings = () => {
       let imageUrl = "";
 
       if (imageFile) {
-        imageUrl = await uploadToImgBB(imageFile, imgbbApiKey);
+        const dataUrl = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result);
+          reader.onerror = reject;
+          reader.readAsDataURL(imageFile);
+        });
+        imageUrl = await api.uploads.image(dataUrl);
       }
 
+      const unit = newProduct.defaultQuantity?.split(" ")[1] || "kg";
       const listingData = {
-        userId: user.uid,
-        farmer: user.displayName || user.email,
-        prod: newProduct.product,
-        quantity: `${newProduct.quantity} ${
-          newProduct.defaultQuantity.split(" ")[1] || ""
-        }`.trim(),
-        price: newProduct.price,
+        product: newProduct.product,
+        quantity: Number(newProduct.quantity),
+        unit,
+        price: Number(newProduct.price),
         tier: newProduct.tier,
         description: newProduct.description,
         harvestDate: newProduct.harvestDate,
         image: imageUrl,
         status: "In Stock",
-        offers: 0, // Initialize with 0 offers
-        createdAt: serverTimestamp(),
+        offers: 0,
       };
 
-      const docRef = await addDoc(
-        collection(db, "farmers_listings"),
-        listingData
-      );
+      const createdListing = await api.listings.create(listingData);
+      setListings((prev) => [createdListing, ...prev]);
 
-      setListings((prev) => [...prev, { id: docRef.id, ...listingData }]);
-
-      toast.success("Listing added successfully!");
+      toast.success("New listing created successfully!");
       setShowModal(false);
       resetForm();
     } catch (error) {
@@ -229,7 +163,7 @@ const FarmersListings = () => {
 
   const handleRemoveListing = async (listingId) => {
     try {
-      await deleteDoc(doc(db, "farmers_listings", listingId));
+      await api.listings.remove(listingId);
       setListings((prev) => prev.filter((item) => item.id !== listingId));
       toast.success("Listing removed successfully!");
     } catch (error) {
@@ -238,241 +172,309 @@ const FarmersListings = () => {
     }
   };
 
-  const handleUpdateStatus = async (listingId, newStatus) => {
-    try {
-      await updateDoc(doc(db, "farmers_listings", listingId), {
-        status: newStatus,
-      });
-      setListings((prev) =>
-        prev.map((item) =>
-          item.id === listingId ? { ...item, status: newStatus } : item
-        )
-      );
-      toast.success("Status updated successfully!");
-    } catch (error) {
-      console.error("Error updating status:", error);
-      toast.error("Failed to update status. Please try again.");
-    }
+  // Filter & Search Logic
+  const filteredListings = listings.filter((item) => {
+    const matchesFilter =
+      filter === "All"
+        ? true
+        : filter === "Sold Out"
+        ? (parseFloat(item.quantity?.split(" ")[0]) || 0) <= 0 || item.status === "Sold Out"
+        : item.status === filter;
+
+    const matchesSearch = (item.prod || "")
+      .toLowerCase()
+      .includes(searchTerm.toLowerCase());
+
+    return matchesFilter && matchesSearch;
+  });
+
+  // Stagger animation variants
+  const containerVariants = {
+    hidden: { opacity: 0 },
+    visible: {
+      opacity: 1,
+      transition: { staggerChildren: 0.08 },
+    },
   };
 
-  const filteredListings =
-    filter === "All"
-      ? listings
-      : listings.filter((item) => {
-          if (filter === "Sold Out") {
-            const [quantity] = item.quantity.split(" ");
-            return parseFloat(quantity) <= 0 || item.status === "Sold Out";
-          }
-          return item.status === filter;
-        });
+  const cardVariants = {
+    hidden: { opacity: 0, y: 15 },
+    visible: {
+      opacity: 1,
+      y: 0,
+      transition: { duration: 0.35, ease: [0.16, 1, 0.3, 1] },
+    },
+  };
 
   return (
-    <div className='w-full px-[58px]'>
-      <Toaster position='top-right' />
+    <main className="w-full max-w-7xl mx-auto space-y-6 font-[Poppins] p-4 md:p-8">
+      <Toaster position="top-right" />
 
-      <section className='flex my-[28px] gap-[33px]'>
-        <button
+      {/* Header Toolbar */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-6 rounded-3xl border border-gray-100 shadow-sm">
+        <div>
+          <h1 className="text-xl font-bold text-gray-900">Manage Produce Listings</h1>
+          <p className="text-xs text-gray-500 font-inter mt-0.5">
+            Add new harvested produce, track remaining stock, and monitor incoming buyer bids.
+          </p>
+        </div>
+
+        {/* Action Button */}
+        <motion.button
+          whileHover={{ scale: 1.02 }}
+          whileTap={{ scale: 0.98 }}
           onClick={() => setShowModal(true)}
-          className='bg-[#69B645] rounded-[8px] text-white flex justify-center items-center gap-[19px] py-[8px] pr-[29px]'
+          className="bg-[#3D8236] hover:bg-[#2c7125] text-white font-semibold text-xs py-3 px-5 rounded-2xl flex items-center justify-center gap-2 shadow-md shadow-[#3D8236]/20 transition-all"
         >
-          <span className='bg-[#E8E4E4]/20 p-[6px] ml-[8px] flex justify-center rounded-[8px] items-center'>
-            <Icon
-              icon='line-md:plus'
-              className='text-[#E8E4E4] w-[24px] h-[24px]'
-            />
+          <span className="p-1 rounded-lg bg-white/20">
+            <Icon icon="line-md:plus" className="w-4 h-4 text-white" />
           </span>
-          New Listing
-        </button>
-      </section>
-
-      <div className='flex flex-wrap space-y-[10px] space-x-4 bg-green-100 py-[20px] rounded-t-[12px] px-[18px] mb-4 mt-4'>
-        {["All", "In Stock", "Sold Out"].map((status) => (
-          <button
-            key={status}
-            onClick={() => setFilter(status)}
-            className={`px-4 py-2 rounded-lg ${
-              filter === status
-                ? "bg-green-600 text-white"
-                : "bg-gray-200 hover:bg-green-600/40 hover:text-black "
-            }`}
-          >
-            {status}
-          </button>
-        ))}
+          <span>New Produce Listing</span>
+        </motion.button>
       </div>
 
-      <div className='grid gap-4'>
-        {filteredListings.map((item) => (
-          <FarmersListingCard
-            key={item.id}
-            id={item.id}
-            image={item.image}
-            quantityHeader='quantity'
-            quantity={item.quantity}
-            priceHeader='price'
-            price={item.price}
-            prodHeader='product'
-            prod={item.prod}
-            offersHeader='offers'
-            offers={item.offers || 0}
-            statusHeader='status'
-            status={item.status}
-            onRemove={() => handleRemoveListing(item.id)}
+      {/* Filter Tabs & Search Bar */}
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 bg-white p-3 rounded-2xl border border-gray-100 shadow-sm">
+        
+        {/* Animated Tabs */}
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+          {["All", "In Stock", "Sold Out"].map((status) => {
+            const isActive = filter === status;
+            return (
+              <button
+                key={status}
+                onClick={() => setFilter(status)}
+                className={`relative px-4 py-2 rounded-xl text-xs font-semibold transition-colors ${
+                  isActive ? "text-white" : "text-gray-500 hover:text-gray-900"
+                }`}
+              >
+                {isActive && (
+                  <motion.div
+                    layoutId="activeListingTab"
+                    className="absolute inset-0 bg-[#3D8236] rounded-xl shadow-sm"
+                    transition={{ type: "spring", stiffness: 350, damping: 30 }}
+                  />
+                )}
+                <span className="relative z-10">{status}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Search Input */}
+        <div className="relative w-full sm:w-64">
+          <Icon
+            icon="ri:search-line"
+            className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400"
+            width={18}
+            height={18}
           />
-        ))}
+          <input
+            type="text"
+            placeholder="Search produce name..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="w-full bg-slate-50 border border-gray-200 rounded-xl py-2 pl-10 pr-4 text-xs font-medium text-gray-800 placeholder-gray-400 focus:outline-none focus:border-[#3D8236] transition-all"
+          />
+        </div>
+
       </div>
 
-      {showModal && (
-        <div className='fixed inset-0 bg-black/70 flex items-center justify-center z-50 px-4'>
-          <div className='bg-white p-[40px] md:p-[60px] lg:p-[84px] font-[poppins] rounded-lg w-full max-w-[803px] h-[90%] space-y-4 overflow-auto'>
-            {/* Modal content remains the same as before */}
-            {showModal && (
-              <div className='fixed inset-0 bg-black/70 flex items-center justify-center z-50 px-4'>
-                <div className='bg-white p-[40px] md:p-[60px] lg:p-[84px] font-[poppins] rounded-lg w-full max-w-[803px] h-[90%] space-y-4 overflow-auto'>
-                  <div className='flex justify-between font-[Kodchasan] items-center flex-wrap gap-2'>
-                    <div>
-                      <h2 className='text-[20px] md:text-[24px] font-semibold text-black/70'>
-                        Add New Produce
-                      </h2>
-                      <p className='text-[#7C7A7A] text-[16px] md:text-[20px]'>
-                        Fill in the details of your produce
-                      </p>
-                    </div>
-                    <button onClick={() => setShowModal(false)}>
-                      <Icon icon={"line-md:close"} width={28} height={28} />
-                    </button>
+      {/* Produce Listings Grid */}
+      {loadError && <p role="alert" className="mb-4 text-sm text-red-700">{loadError}</p>}
+      <motion.div
+        variants={containerVariants}
+        initial="hidden"
+        animate="visible"
+        className="grid grid-cols-1 gap-4"
+      >
+        {filteredListings.length === 0 ? (
+          <div className="text-center py-16 bg-white rounded-3xl border border-gray-100 shadow-sm">
+            <Icon icon="lucide:package-open" className="mx-auto w-12 h-12 text-gray-300 mb-3" />
+            <h3 className="text-gray-800 font-semibold text-base">No listings found</h3>
+            <p className="text-gray-400 text-xs mt-1">
+              {searchTerm || filter !== "All"
+                ? "No produce listings match your filter or search."
+                : "You have not uploaded any produce listings yet."}
+            </p>
+          </div>
+        ) : (
+          filteredListings.map((item) => (
+            <motion.div key={item.id} variants={cardVariants} layout>
+              <FarmersListingCard
+                id={item.id}
+                image={item.image}
+                quantityHeader="quantity"
+                quantity={item.quantity}
+                priceHeader="price"
+                price={item.price}
+                prodHeader="product"
+                prod={item.prod}
+                offersHeader="offers"
+                offers={item.offers || 0}
+                statusHeader="status"
+                status={item.status}
+                onRemove={() => handleRemoveListing(item.id)}
+              />
+            </motion.div>
+          ))
+        )}
+      </motion.div>
+
+      {/* Add New Produce Modal */}
+      <AnimatePresence>
+        {showModal && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm overflow-y-auto">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95, y: 20 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 20 }}
+              transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+              className="bg-white rounded-3xl p-6 md:p-8 max-w-2xl w-full border border-gray-100 shadow-2xl space-y-6 my-8"
+            >
+              {/* Modal Header */}
+              <div className="flex items-center justify-between border-b border-gray-100 pb-4">
+                <div>
+                  <h2 className="text-lg font-bold text-gray-900">Add New Produce</h2>
+                  <p className="text-xs text-gray-400 font-inter mt-0.5">
+                    Fill in produce specifications for buyer marketplace indexing.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowModal(false);
+                    resetForm();
+                  }}
+                  className="p-2 rounded-xl bg-slate-50 text-gray-400 hover:text-gray-700 transition-colors"
+                >
+                  <Icon icon="line-md:close" width={20} height={20} />
+                </button>
+              </div>
+
+              {/* Form Grid */}
+              <div className="space-y-4 text-xs font-semibold text-gray-700">
+                
+                {/* Row 1: Product Selection & Quantity */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block mb-1.5 font-medium text-gray-600">Product Name</label>
+                    <select
+                      className="w-full bg-slate-50 border border-gray-200 rounded-2xl py-3 px-3.5 text-xs text-gray-800 focus:outline-none focus:border-[#3D8236] transition-all"
+                      value={newProduct.product}
+                      onChange={(e) => handleProductChange(e.target.value)}
+                    >
+                      <option value="">Select Produce</option>
+                      {Object.keys(productList).map((prod) => (
+                        <option key={prod} value={prod}>
+                          {prod}
+                        </option>
+                      ))}
+                    </select>
+                    {errors.product && (
+                      <p className="text-red-500 text-[11px] mt-1 font-normal">{errors.product}</p>
+                    )}
                   </div>
 
-                  {/* Form Fields */}
-                  <div className='w-full flex flex-col md:flex-row md:justify-between md:items-center gap-4'>
-                    <section className='flex flex-col w-full md:w-[48%]'>
-                      <label htmlFor='product'>Product</label>
-                      <select
-                        className='border p-[10px] rounded-[15px] w-full h-[60px] md:h-[70px] border-[#CFCFCF]'
-                        value={newProduct.product}
-                        onChange={(e) => handleProductChange(e.target.value)}
-                      >
-                        <option value=''>Select Product</option>
-                        {Object.keys(productList).map((prod) => (
-                          <option key={prod} value={prod}>
-                            {prod}
-                          </option>
-                        ))}
-                      </select>
-                      {errors.product && (
-                        <p className='text-red-500 text-sm'>{errors.product}</p>
-                      )}
-                    </section>
-
-                    <section className='flex flex-col w-full md:w-[48%]'>
-                      <label htmlFor='quantity'>Quantity</label>
-                      <div className='relative'>
-                        <input
-                          type='number'
-                          min='0'
-                          step='0.01'
-                          className='border p-[10px] rounded-[15px] w-full h-[60px] md:h-[70px] border-[#CFCFCF] pl-24'
-                          value={newProduct.quantity}
-                          onChange={(e) =>
-                            setNewProduct({
-                              ...newProduct,
-                              quantity: e.target.value,
-                            })
-                          }
-                          placeholder='Enter quantity'
-                        />
-                        <span className='absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500'>
-                          {newProduct.defaultQuantity
-                            ? newProduct.defaultQuantity.split(" ")[1] || ""
-                            : ""}
-                        </span>
-                      </div>
-                      {errors.quantity && (
-                        <p className='text-red-500 text-sm'>
-                          {errors.quantity}
-                        </p>
-                      )}
-                    </section>
-                  </div>
-
-                  <div className='flex flex-col md:flex-row gap-[32px] md:gap-[72px] justify-between'>
-                    <div className='relative w-full md:w-[48%]'>
-                      <label htmlFor='price'>Product Price</label>
+                  <div>
+                    <label className="block mb-1.5 font-medium text-gray-600">Quantity</label>
+                    <div className="relative">
                       <input
-                        id='price'
-                        placeholder={newProduct.price || "Product Price"}
-                        className='border p-[10px] rounded-[15px] w-full h-[60px] md:h-[70px] border-[#CFCFCF]'
-                        // value={newProduct.price}
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        placeholder="Enter quantity"
+                        value={newProduct.quantity}
                         onChange={(e) =>
-                          setNewProduct({
-                            ...newProduct,
-                            price: e.target.value,
-                          })
+                          setNewProduct({ ...newProduct, quantity: e.target.value })
                         }
+                        className="w-full bg-slate-50 border border-gray-200 rounded-2xl py-3 pl-3.5 pr-14 text-xs text-gray-800 focus:outline-none focus:border-[#3D8236] transition-all"
                       />
-                      {errors.price && (
-                        <p className='text-red-500 text-sm'>{errors.price}</p>
-                      )}
+                      <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 font-semibold uppercase text-[10px]">
+                        {newProduct.defaultQuantity?.split(" ")[1] || "kg"}
+                      </span>
                     </div>
+                    {errors.quantity && (
+                      <p className="text-red-500 text-[11px] mt-1 font-normal">{errors.quantity}</p>
+                    )}
+                  </div>
+                </div>
 
-                    <div className='w-full md:w-[48%]'>
-                      <label htmlFor='date'>Harvest Date</label>
-                      <input
-                        type='date'
-                        id='date'
-                        className='border p-[10px] rounded-[15px] w-full h-[60px] md:h-[70px] border-[#CFCFCF]'
-                        value={newProduct.harvestDate}
-                        onChange={(e) =>
-                          setNewProduct({
-                            ...newProduct,
-                            harvestDate: e.target.value,
-                          })
-                        }
-                      />
-                      {errors.harvestDate && (
-                        <p className='text-red-500 text-sm'>
-                          {errors.harvestDate}
-                        </p>
-                      )}
-                    </div>
+                {/* Row 2: Price & Harvest Date */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block mb-1.5 font-medium text-gray-600">Price (₦ per unit)</label>
+                    <input
+                      type="text"
+                      placeholder={newProduct.price || "e.g. 1500"}
+                      value={newProduct.price}
+                      onChange={(e) =>
+                        setNewProduct({ ...newProduct, price: e.target.value })
+                      }
+                      className="w-full bg-slate-50 border border-gray-200 rounded-2xl py-3 px-3.5 text-xs text-gray-800 focus:outline-none focus:border-[#3D8236] transition-all"
+                    />
+                    {errors.price && (
+                      <p className="text-red-500 text-[11px] mt-1 font-normal">{errors.price}</p>
+                    )}
                   </div>
 
+                  <div>
+                    <label className="block mb-1.5 font-medium text-gray-600">Harvest Date</label>
+                    <input
+                      type="date"
+                      value={newProduct.harvestDate}
+                      onChange={(e) =>
+                        setNewProduct({ ...newProduct, harvestDate: e.target.value })
+                      }
+                      className="w-full bg-slate-50 border border-gray-200 rounded-2xl py-3 px-3.5 text-xs text-gray-800 focus:outline-none focus:border-[#3D8236] transition-all"
+                    />
+                    {errors.harvestDate && (
+                      <p className="text-red-500 text-[11px] mt-1 font-normal">{errors.harvestDate}</p>
+                    )}
+                  </div>
+                </div>
+
+                {/* Description */}
+                <div>
+                  <label className="block mb-1.5 font-medium text-gray-600">Description</label>
                   <textarea
-                    placeholder='Produce Description'
-                    className='border p-[10px] rounded-[15px] w-full h-[150px] md:h-[162px] border-[#CFCFCF]'
+                    rows={3}
+                    placeholder="Provide additional details regarding produce freshness, organic certifications..."
                     value={newProduct.description}
                     onChange={(e) =>
-                      setNewProduct({
-                        ...newProduct,
-                        description: e.target.value,
-                      })
+                      setNewProduct({ ...newProduct, description: e.target.value })
                     }
+                    className="w-full bg-slate-50 border border-gray-200 rounded-2xl p-3.5 text-xs text-gray-800 focus:outline-none focus:border-[#3D8236] transition-all resize-none"
                   />
                   {errors.description && (
-                    <p className='text-red-500 text-sm'>{errors.description}</p>
+                    <p className="text-red-500 text-[11px] mt-1 font-normal">{errors.description}</p>
                   )}
+                </div>
 
-                  <div className='flex flex-col md:flex-row justify-between gap-[20px]'>
+                {/* Row 3: Tier & Image Upload */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
+                  <div>
+                    <label className="block mb-1.5 font-medium text-gray-600">Batch Grade / Tier</label>
                     <select
-                      className='border p-[10px] rounded-[15px] w-full h-[60px] md:h-[70px] border-[#CFCFCF]'
                       value={newProduct.tier}
                       onChange={(e) =>
                         setNewProduct({ ...newProduct, tier: e.target.value })
                       }
+                      className="w-full bg-slate-50 border border-gray-200 rounded-2xl py-3 px-3.5 text-xs text-gray-800 focus:outline-none focus:border-[#3D8236] transition-all"
                     >
-                      <option value='Large'>Large</option>
-                      <option value='Medium'>Medium</option>
-                      <option value='Small'>Small</option>
+                      <option value="Large">Large Grade</option>
+                      <option value="Medium">Medium Grade</option>
+                      <option value="Small">Small Grade</option>
                     </select>
-                    {errors.tier && (
-                      <p className='text-red-500 text-sm'>{errors.tier}</p>
-                    )}
+                  </div>
 
-                    <div className='flex flex-col w-full'>
+                  <div>
+                    <label className="block mb-1.5 font-medium text-gray-600">Produce Image</label>
+                    <div className="relative border-2 border-dashed border-gray-200 hover:border-[#3D8236] rounded-2xl p-4 text-center bg-slate-50/50 transition-all">
                       <input
-                        type='file'
-                        accept='image/*'
-                        className='border p-[10px] rounded-[15px] h-[140px] md:h-[167px] border-[#CFCFCF]'
+                        type="file"
+                        accept="image/*"
+                        className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
                         onChange={(e) => {
                           const file = e.target.files[0];
                           if (file) {
@@ -481,44 +483,71 @@ const FarmersListings = () => {
                           }
                         }}
                       />
-                      {imagePreview && (
+                      <Icon icon="ri:image-add-line" className="mx-auto w-6 h-6 text-gray-400 mb-1" />
+                      <p className="text-[11px] text-gray-500 font-normal">
+                        Click or drag photo to upload
+                      </p>
+                    </div>
+
+                    {imagePreview && (
+                      <div className="relative mt-2 rounded-2xl overflow-hidden border border-gray-100 h-24">
                         <img
                           src={imagePreview}
-                          alt='Preview'
-                          className='mt-2 h-32 object-cover rounded-lg'
+                          alt="Preview"
+                          className="w-full h-full object-cover"
                         />
-                      )}
-                    </div>
-                  </div>
-
-                  <div className='w-full flex flex-col md:flex-row justify-end gap-[10px] md:gap-[20px]'>
-                    <button
-                      onClick={() => setShowModal(false)}
-                      className='border border-[#CFCFCF] text-[#CFCFCF] py-2 px-4 rounded w-full md:w-auto'
-                    >
-                      Cancel
-                    </button>
-                    <button
-                      onClick={handleAddListing}
-                      disabled={isLoading}
-                      className={`${
-                        isLoading ? "bg-gray-400" : "bg-green-600"
-                      } text-white py-2 px-4 rounded w-full md:w-auto flex items-center justify-center gap-2`}
-                    >
-                      {isLoading && (
-                        <span className='animate-spin rounded-full h-4 w-4 border-t-2 border-white border-solid'></span>
-                      )}
-                      {isLoading ? "Uploading..." : "Add Listing"}
-                    </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setImageFile(null);
+                            setImagePreview(null);
+                          }}
+                          className="absolute top-1.5 right-1.5 p-1 rounded-full bg-black/60 text-white hover:bg-black transition-colors"
+                        >
+                          <Icon icon="mdi:close" width={14} height={14} />
+                        </button>
+                      </div>
+                    )}
                   </div>
                 </div>
+
               </div>
-            )}
-            {/* ... */}
+
+              {/* Modal Action Buttons */}
+              <div className="flex items-center justify-end gap-3 pt-4 border-t border-gray-100">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowModal(false);
+                    resetForm();
+                  }}
+                  className="px-5 py-2.5 rounded-2xl border border-gray-200 text-gray-600 hover:bg-slate-50 text-xs font-semibold transition-all"
+                >
+                  Cancel
+                </button>
+                <motion.button
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.98 }}
+                  type="button"
+                  disabled={isLoading}
+                  onClick={handleAddListing}
+                  className={`px-6 py-2.5 rounded-2xl text-white text-xs font-semibold shadow-md shadow-[#3D8236]/20 flex items-center justify-center gap-2 transition-all ${
+                    isLoading ? "bg-gray-400 cursor-not-allowed" : "bg-[#3D8236] hover:bg-[#2c7125]"
+                  }`}
+                >
+                  {isLoading && (
+                    <Icon icon="svg-spinners:180-ring-with-bg" width={16} height={16} />
+                  )}
+                  <span>{isLoading ? "Publishing..." : "Add Listing"}</span>
+                </motion.button>
+              </div>
+
+            </motion.div>
           </div>
-        </div>
-      )}
-    </div>
+        )}
+      </AnimatePresence>
+
+    </main>
   );
 };
 

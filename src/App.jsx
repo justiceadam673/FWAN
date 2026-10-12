@@ -40,6 +40,17 @@ import FarmersDashBoardLayout from "./layouts/FarmersDashBoardLayout";
 import BuyersDashBoardLayout from "./layouts/BuyerssDashBoardLayout";
 import BuyersNotificationPage from "./layouts/BuyersNotificationPage";
 import FarmersNotificationPage from "./layouts/FarmersNotificationPage";
+import AdminSignIn from "./COMPONENTS/AUTH/pages/AdminSignIn";
+import AdminLayout from "./layouts/AdminLayout";
+import {
+  AdminListings,
+  AdminOrders,
+  AdminOverview,
+  AdminPayments,
+  AdminPrices,
+  AdminProfile,
+  AdminUsers,
+} from "./COMPONENTS/ADMIN/pages/AdminPages";
 
 const router = createBrowserRouter(
   createRoutesFromElements(
@@ -192,6 +203,17 @@ const router = createBrowserRouter(
           // </AuthRedirect>
         }
       />
+
+      <Route path='/adminsignin' element={<AdminSignIn />} />
+      <Route element={<ProtectedRoute allowedRole="admin"><AdminLayout /></ProtectedRoute>}>
+        <Route path='/adminoverview' element={<AdminOverview />} />
+        <Route path='/adminusers' element={<AdminUsers />} />
+        <Route path='/adminlistings' element={<AdminListings />} />
+        <Route path='/adminorders' element={<AdminOrders />} />
+        <Route path='/adminpayments' element={<AdminPayments />} />
+        <Route path='/adminprices' element={<AdminPrices />} />
+        <Route path='/adminprofile' element={<AdminProfile />} />
+      </Route>
 
       <Route path='/role' element={<AuthRole />} />
       <Route path='/farmerverification' element={<FarmersVerification />} />

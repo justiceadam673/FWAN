@@ -63,10 +63,29 @@ export function HybridAuthProvider({ children }) {
     return response;
   };
 
-  const signUp = async (data) => dataApi.auth.register(data);
+  const signInAdmin = async (email, password) => {
+    const response = await dataApi.auth.loginAdmin({ email, password });
+    const user = normalizeUser(response);
+    if (user?.uid) setExpressUser(user);
+    else await refresh();
+    return response;
+  };
+
+  const signUp = async (data) => {
+    const response = await dataApi.auth.register(data);
+    const user = normalizeUser(response);
+    if (user?.uid) setExpressUser(user);
+    return response;
+  };
 
   const signOut = async () => {
     await dataApi.auth.logout();
+    setExpressUser(null);
+    setLoading(false);
+  };
+
+  const signOutAdmin = async () => {
+    await dataApi.auth.logoutAdmin();
     setExpressUser(null);
     setLoading(false);
   };
@@ -79,8 +98,10 @@ export function HybridAuthProvider({ children }) {
     role: user?.role || firebaseProfile?.role || null,
     loading,
     signIn,
+    signInAdmin,
     signUp,
     signOut,
+    signOutAdmin,
     refresh,
   };
 

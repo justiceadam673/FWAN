@@ -1,27 +1,42 @@
-import { Icon } from "@iconify/react";
 import React from "react";
+import { Icon } from "@iconify/react";
+import { motion } from "framer-motion";
 
 const BuyersDashBoardCard = ({ cardNumber, nairaSIgn, cardText, icon }) => {
   return (
-    <main>
-      <section className=' flex pt-[5px] flex-col w-full  lg:w-[200px] rounded-[12px] bg-white lg:h-[138px] h-[100px] shadow-[0px_4px_2.5px_rgba(0,0,0,0.25)] gap-[5px]'>
-        <div className='flex justify-between flex-col h-[100px] gap-[2px] lg:gap-[20px] px-[27px] border-b'>
-          <div className='w-full flex justify-end-safe'>
-            <Icon
-              icon={icon}
-              className='text-[#69B645] lg:w-[35px] w-[25px] lg:h-[35px] h-[25px] '
-            />
-          </div>
-          <h1 className='lg:text-[20px] text-[16.667px] font-[Kodchasan] font-bold text-green-900 '>
-            <span className='font-[poppins]'>{nairaSIgn}</span>
-            {cardNumber}
-          </h1>
+    <motion.div
+      whileHover={{ y: -4, transition: { duration: 0.2 } }}
+      whileTap={{ scale: 0.98 }}
+      className="w-full bg-white rounded-3xl p-5 border border-gray-100 shadow-sm hover:shadow-md transition-shadow duration-300 flex flex-col justify-between h-[140px] font-[Poppins]"
+    >
+      {/* Top Header: Label & Icon Badge */}
+      <div className="flex items-center justify-between">
+        <span className="text-xs font-semibold uppercase tracking-wider text-gray-400">
+          {cardText}
+        </span>
+
+        <div className="w-10 h-10 rounded-2xl bg-[#3D8236]/10 text-[#3D8236] flex items-center justify-center shrink-0">
+          <Icon icon={icon} width={22} height={22} />
         </div>
-        <div className='h-[38px]  text-green-900/50 '>
-          <p className='ml-[34px] text-[10px] lg:text-[15px]'>{cardText}</p>
-        </div>
-      </section>
-    </main>
+      </div>
+
+      {/* Main Stat Metric */}
+      <div className="mt-2">
+        <h3 className="text-2xl lg:text-3xl font-bold text-gray-900 tracking-tight flex items-baseline gap-1">
+          {nairaSIgn && (
+            <span className="text-lg lg:text-xl font-semibold text-[#3D8236]">
+              {nairaSIgn}
+            </span>
+          )}
+          <span>{cardNumber}</span>
+        </h3>
+      </div>
+
+      {/* Bottom Subtle Accent Bar */}
+      <div className="w-full h-1 bg-gray-50 rounded-full overflow-hidden mt-3">
+        <div className="w-1/3 h-full bg-[#3D8236] rounded-full" />
+      </div>
+    </motion.div>
   );
 };
 

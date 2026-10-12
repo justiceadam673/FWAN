@@ -1,16 +1,11 @@
 import React, { useEffect, useState } from "react";
-import { getDocs, collection } from "firebase/firestore";
-import { db } from "../../../FireBaseConfig";
-import { useAuth } from "../../../context/AuthContext";
-
-import BuyersCollectionCard from "../util/BuyersCollectionCard";
-import Tomatoes from "../../../assets/img/tomatoes.png";
-import Potatoes from "../../../assets/img/potatoes.png";
-import Pepper from "../../../assets/img/peppers.png";
+import { useAuth } from "../../../context/HybridAuthContext";
+import { api } from "../../../services/dataService";
 import { Icon } from "@iconify/react";
+import { motion, AnimatePresence } from "framer-motion";
+
 import AddListingModal from "../modals/AddListingModal";
 import MakeOffer from "../modals/MakeOffer";
-import { query, where } from "firebase/firestore";
 
 const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
 
@@ -18,6 +13,7 @@ const BuyersCollections = () => {
   const { userData } = useAuth();
   const [listings, setListings] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedLetter, setSelectedLetter] = useState("");
   const [selectedProduct, setSelectedProduct] = useState(null);
@@ -25,151 +21,19 @@ const BuyersCollections = () => {
   const [showOfferModal, setShowOfferModal] = useState(false);
 
   const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 20;
+  const itemsPerPage = 12;
 
   const [activeFilter, setActiveFilter] = useState(""); // rating | harvested | notHarvested
-
-  // useEffect(() => {
-  //   const fetchListingsAndRatings = async () => {
-  //     try {
-  //       const listingsSnapshot = await getDocs(
-  //         collection(db, "farmers_listings")
-  //       );
-  //       const newListings = [];
-  //       const ratingsMap = {};
-
-  //       for (const doc of listingsSnapshot.docs) {
-  //         const listingData = doc.data();
-  //         const listingId = doc.id;
-  //         const farmer = listingData.farmer;
-
-  //         newListings.push({ id: listingId, ...listingData });
-
-  //         const reviewsSnapshot = await getDocs(
-  //           collection(db, "farmers_listings", listingId, "reviews")
-  //         );
-  //         const reviews = reviewsSnapshot.docs.map((r) => r.data());
-
-  //         if (!ratingsMap[farmer]) {
-  //           ratingsMap[farmer] = [];
-  //         }
-
-  //         reviews.forEach((review) => {
-  //           if (typeof review.rating === "number") {
-  //             ratingsMap[farmer].push(review.rating);
-  //           }
-  //         });
-  //       }
-
-  //       const farmerRatings = {};
-  //       for (const farmer in ratingsMap) {
-  //         const ratings = ratingsMap[farmer];
-  //         if (ratings.length === 0) {
-  //           farmerRatings[farmer] = 0;
-  //         } else {
-  //           const avgRating =
-  //             ratings.reduce((acc, r) => acc + r, 0) / ratings.length;
-  //           farmerRatings[farmer] = Math.min(Math.max(avgRating, 1), 5).toFixed(
-  //             1
-  //           );
-  //         }
-  //       }
-
-  //       const listingsWithRating = newListings.map((listing) => ({
-  //         ...listing,
-  //         rating: farmerRatings[listing.farmer] || 0,
-  //       }));
-
-  //       setListings(listingsWithRating);
-  //     } catch (error) {
-  //       console.error("Error fetching listings or reviews:", error);
-  //     } finally {
-  //       setLoading(false);
-  //     }
-  //   };
-
-  //   fetchListingsAndRatings();
-  // }, []);
 
   useEffect(() => {
     const fetchListingsAndRatings = async () => {
       try {
-        const listingsSnapshot = await getDocs(
-          collection(db, "farmers_listings")
-        );
-        const newListings = [];
-        const ratingsMap = {};
-
-        for (const docSnap of listingsSnapshot.docs) {
-          const listingData = docSnap.data();
-          const listingId = docSnap.id;
-          const farmer = listingData.farmer;
-
-          // 🔢 Get total quantity from the listing (e.g., "20 kg")
-          let [originalQty, unit] = (listingData.quantity || "0").split(" ");
-          originalQty = parseFloat(originalQty) || 0;
-
-          // 🔁 Fetch accepted/completed offers to calculate sold quantity
-          let totalSold = 0;
-          try {
-            const offersSnapshot = await getDocs(
-              query(
-                collection(db, "offers"),
-                where("listingId", "==", listingId),
-                where("status", "in", ["Accepted", "Paid", "Completed"])
-              )
-            );
-            totalSold = offersSnapshot.docs.reduce((sum, offerDoc) => {
-              return sum + (parseFloat(offerDoc.data().quantity) || 0);
-            }, 0);
-          } catch (error) {
-            console.log("Couldn't calculate sold quantity:", error);
-          }
-
-          const remainingQty = Math.max(0, originalQty - totalSold);
-
-          // ⭐ Fetch average ratings
-          const reviewsSnapshot = await getDocs(
-            collection(db, "farmers_listings", listingId, "reviews")
-          );
-          const reviews = reviewsSnapshot.docs.map((r) => r.data());
-          if (!ratingsMap[farmer]) ratingsMap[farmer] = [];
-          reviews.forEach((review) => {
-            if (typeof review.rating === "number") {
-              ratingsMap[farmer].push(review.rating);
-            }
-          });
-
-          newListings.push({
-            id: listingId,
-            ...listingData,
-            rating: 0, // temporary, will be added later
-            quantity: `${remainingQty} ${unit}`.trim(),
-            isSoldOut: remainingQty === 0,
-          });
-        }
-
-        // 🌟 Compute average ratings
-        const farmerRatings = {};
-        for (const farmer in ratingsMap) {
-          const ratings = ratingsMap[farmer];
-          const avgRating =
-            ratings.length > 0
-              ? (
-                  ratings.reduce((sum, r) => sum + r, 0) / ratings.length
-                ).toFixed(1)
-              : 0;
-          farmerRatings[farmer] = avgRating;
-        }
-
-        const listingsWithRatings = newListings.map((listing) => ({
-          ...listing,
-          rating: farmerRatings[listing.farmer] || 0,
-        }));
-
-        setListings(listingsWithRatings);
+        const response = await api.listings.list({ limit: 200 });
+        setListings(response.data || []);
+        setError(null);
       } catch (error) {
         console.error("Error fetching listings or reviews:", error);
+        setError(error.message || "Could not load marketplace listings.");
       } finally {
         setLoading(false);
       }
@@ -184,9 +48,10 @@ const BuyersCollections = () => {
 
   if (!userData || loading) {
     return (
-      <p className='flex place-self-center text-gray-900/70 text-[30px] animate-bounce'>
-        Loading...
-      </p>
+      <div className="flex flex-col items-center justify-center min-h-[300px] gap-3">
+        <Icon icon="svg-spinners:180-ring-with-bg" className="text-[#3D8236] w-10 h-10" />
+        <p className="text-gray-500 font-medium text-sm animate-pulse">Loading catalog...</p>
+      </div>
     );
   }
 
@@ -203,11 +68,11 @@ const BuyersCollections = () => {
     })
     .sort((a, b) => {
       if (activeFilter === "rating") {
-        return b.rating - a.rating; // High to low rating
+        return b.rating - a.rating;
       } else if (activeFilter === "harvested") {
-        return parseFloat(b.price) - parseFloat(a.price); // Low to high price
+        return parseFloat(b.price) - parseFloat(a.price);
       } else if (activeFilter === "notHarvested") {
-        return (a.prod || "").localeCompare(b.prod || ""); // A-Z product title
+        return (a.prod || "").localeCompare(b.prod || "");
       }
       return 0;
     });
@@ -243,191 +108,267 @@ const BuyersCollections = () => {
     setShowOfferModal(true);
   };
 
+  // Framer Motion Animation Variants
+  const containerVariants = {
+    hidden: { opacity: 0 },
+    visible: {
+      opacity: 1,
+      transition: {
+        staggerChildren: 0.08,
+      },
+    },
+  };
+
+  const cardVariants = {
+    hidden: { opacity: 0, y: 20 },
+    visible: {
+      opacity: 1,
+      y: 0,
+      transition: { duration: 0.4, ease: [0.16, 1, 0.3, 1] },
+    },
+  };
+
   return (
-    <main className='px-4 lg:px-8 py-6'>
-      <section className='flex flex-col md:flex-row items-center gap-4 mb-10'>
-        <div className='relative w-full md:max-w-md'>
+    <main className="w-full font-[Poppins]">
+      
+      {/* Search & Filter Header Toolbar */}
+      <section className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4 mb-8">
+        
+        {/* Search Bar */}
+        <div className="relative w-full md:max-w-md">
           <Icon
-            icon='ri:search-line'
-            className='absolute left-4 top-1/2 -translate-y-1/2 text-black'
-            width='24'
-            height='24'
+            icon="ri:search-line"
+            className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"
+            width={20}
+            height={20}
           />
           <input
-            type='text'
-            placeholder='Search'
+            type="text"
+            placeholder="Search farm produce (e.g. Tomatoes, Potatoes)..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className='w-full shadow-[4px_4px_2.5px_rgba(0,0,0,0.100)] bg-white rounded-full py-3 pl-12 pr-4 text-sm md:text-base focus:outline-none'
+            className="w-full bg-white border border-gray-200 rounded-2xl py-3 pl-11 pr-4 text-sm text-gray-800 placeholder-gray-400 focus:outline-none focus:border-[#3D8236] focus:ring-2 focus:ring-[#3D8236]/20 transition-all shadow-sm"
           />
         </div>
-        <div className='flex flex-wrap justify-center md:justify-start gap-2 md:text-base'>
-          <button
-            className={`filter-button border border-gray-900/40 px-[10px] rounded-[8px] transition-all duration-[.5s] hover:text-[#2f6a2a] ${
-              activeFilter === "rating" ? "text-[#2f6a2a]" : ""
-            }`}
-            onClick={() => setActiveFilter("rating")}
-          >
-            Rating
-          </button>
-          <button
-            className={`filter-button border border-gray-900/40 px-[10px] rounded-[8px] transition-all duration-[.5s] hover:text-[#2f6a2a] ${
-              activeFilter === "harvested" ? "text-[#2f6a2a]" : ""
-            }`}
-            onClick={() => setActiveFilter("harvested")}
-          >
-            Price
-          </button>
-          <button
-            className={`filter-button border border-gray-900/40 px-[10px] rounded-[8px] transition-all duration-[.5s] hover:text-[#2f6a2a] ${
-              activeFilter === "notHarvested" ? "text-[#2f6a2a]" : ""
-            }`}
-            onClick={() => setActiveFilter("notHarvested")}
-          >
-            A to Z
-          </button>
+
+        {/* Filter Pills */}
+        <div className="flex items-center gap-2 overflow-x-auto pb-1 md:pb-0">
+          {[
+            { id: "rating", label: "Top Rated", icon: "tabler:star" },
+            { id: "harvested", label: "Price", icon: "tabler:currency-dollar" },
+            { id: "notHarvested", label: "A to Z", icon: "tabler:sort-ascending-letters" },
+          ].map((filter) => {
+            const isActive = activeFilter === filter.id;
+            return (
+              <button
+                key={filter.id}
+                onClick={() => setActiveFilter(isActive ? "" : filter.id)}
+                className={`flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all ${
+                  isActive
+                    ? "bg-[#3D8236] text-white shadow-md shadow-[#3D8236]/20"
+                    : "bg-white border border-gray-200 text-gray-600 hover:border-[#3D8236] hover:text-[#3D8236]"
+                }`}
+              >
+                <Icon icon={filter.icon} width={16} height={16} />
+                <span>{filter.label}</span>
+              </button>
+            );
+          })}
         </div>
+
       </section>
 
-      <section className='flex flex-col lg:flex-row gap-6'>
-        <div className='grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-6 flex-1'>
-          {paginatedProducts.map((item) => (
-            <div
-              key={item.id}
-              className={`bg-white border border-gray-300 rounded-xl shadow transition p-4 flex flex-col justify-between h-fit ${
-                item.isSoldOut ? "opacity-50" : ""
-              }`}
-            >
-              <img
-                src={
-                  item.image ||
-                  "https://via.placeholder.com/300x200?text=No+Image"
-                }
-                alt={item.title}
-                className='w-full h-40 md:h-52 object-cover rounded-lg mb-4'
-              />
-              <div className='flex flex-col gap-2 flex-grow'>
-                <div>
-                  <h3 className='text-lg md:text-xl font-semibold text-[#1E1E1E]'>
-                    {item.prod || "No Title"}
-                  </h3>
-                  <p className='text-sm text-gray-600'>
-                    {(item.farmer || "Unknown").split("@")[0]} • ⭐{" "}
-                    {item.rating || 0}
-                  </p>
-                </div>
-                <div className='flex justify-between text-sm text-gray-700'>
-                  <div>
-                    <p className='text-gray-500'>Quantity</p>
-                    <p
-                      className={`font-medium ${
-                        item.isSoldOut ? "text-red-600 font-semibold" : ""
-                      }`}
-                    >
-                      {item.isSoldOut ? "Sold Out" : item.quantity}
-                    </p>
-                  </div>
-                  <div>
-                    <p className='text-gray-500'>Price</p>
-                    <p className='font-medium'>{item.price || "N/A"}</p>
-                  </div>
-                </div>
-              </div>
-              <div className='mt-4 flex flex-col gap-2'>
-                {item.isSoldOut ? (
-                  <button
-                    className='border border-gray-400 text-gray-400 px-4 py-2 rounded-full cursor-not-allowed'
-                    disabled
-                  >
-                    View Details
-                  </button>
-                ) : (
-                  <button
-                    className='flex-1 border border-[#3D8236] text-[#3D8236] rounded-full py-2 text-sm hover:bg-[#3D8236] hover:cursor-pointer hover:text-white transition'
-                    onClick={() => handleViewDetails(item)}
-                  >
-                    View Details
-                  </button>
-                )}
+      {error && <p role="alert" className="mb-4 text-sm text-red-700">{error}</p>}
 
-                {/* <button
-                  className='flex-1 border border-[#3D8236] text-[#3D8236] rounded-full py-2 text-sm hover:bg-[#3D8236] hover:cursor-pointer hover:text-white transition'
-                  onClick={() => handleViewDetails(item)}
-                >
-                  View Details
-                </button> */}
-                {item.isSoldOut ? (
-                  <button
-                    className='bg-gray-400 text-white px-4 py-2 rounded-full cursor-not-allowed'
-                    disabled
-                  >
-                    Sold Out
-                  </button>
-                ) : (
-                  <button
-                    className='bg-[#3D8236] hover:bg-[#2c7125] text-white px-4 py-2 rounded-full'
-                    onClick={() => handleOpenModal(item)}
-                  >
-                    Make an Offer
-                  </button>
-                )}
-              </div>
+      {/* Main Content Area + Alphabet Index Sidebar */}
+      <section className="flex flex-col lg:flex-row gap-8 items-start">
+        
+        {/* Product Cards Grid */}
+        <div className="flex-1 w-full">
+          {filteredProducts.length === 0 ? (
+            <div className="text-center py-16 bg-white rounded-3xl border border-gray-100">
+              <Icon icon="lucide:package-search" className="mx-auto w-12 h-12 text-gray-300 mb-3" />
+              <h3 className="text-gray-800 font-semibold text-base">No produce found</h3>
+              <p className="text-gray-400 text-xs mt-1">Try resetting your search or letter filter.</p>
             </div>
-          ))}
-          {filteredProducts.length === 0 && (
-            <p className='text-gray-500 col-span-full'>
-              No products match your filters.
-            </p>
+          ) : (
+            <motion.div
+              variants={containerVariants}
+              initial="hidden"
+              animate="visible"
+              className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 2xl:grid-cols-4 gap-6"
+            >
+              <AnimatePresence>
+                {paginatedProducts.map((item) => (
+                  <motion.div
+                    key={item.id}
+                    variants={cardVariants}
+                    layout
+                    whileHover={{ y: -4 }}
+                    className={`bg-white rounded-3xl border border-gray-100 shadow-sm hover:shadow-xl transition-all duration-300 overflow-hidden flex flex-col justify-between relative ${
+                      item.isSoldOut ? "opacity-75" : ""
+                    }`}
+                  >
+                    {/* Badge: Sold Out Status */}
+                    {item.isSoldOut && (
+                      <span className="absolute top-3 right-3 bg-red-500 text-white text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full z-10 shadow-sm">
+                        Sold Out
+                      </span>
+                    )}
+
+                    {/* Image Preview Container */}
+                    <div className="relative h-48 bg-slate-100 overflow-hidden">
+                      <img
+                        src={
+                          item.image ||
+                          "https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=600&q=80"
+                        }
+                        alt={item.prod || "Produce"}
+                        className="w-full h-full object-cover transition-transform duration-500 hover:scale-105"
+                      />
+                    </div>
+
+                    {/* Card Body */}
+                    <div className="p-5 flex flex-col flex-1 justify-between gap-4">
+                      
+                      {/* Title & Farmer Info */}
+                      <div>
+                        <div className="flex items-center justify-between gap-2 mb-1">
+                          <h3 className="font-bold text-base text-gray-900 truncate">
+                            {item.prod || "Produce Listing"}
+                          </h3>
+                          <div className="flex items-center gap-1 text-amber-500 text-xs font-semibold shrink-0">
+                            <Icon icon="iconamoon:star-fill" width={14} height={14} />
+                            <span>{item.rating || 0}</span>
+                          </div>
+                        </div>
+
+                        <p className="text-xs text-gray-400 font-inter truncate">
+                          Grower: <span className="text-gray-600 font-medium">{(item.farmer || "Local Farm").split("@")[0]}</span>
+                        </p>
+                      </div>
+
+                      {/* Stock Quantity & Unit Price */}
+                      <div className="grid grid-cols-2 gap-2 p-3 bg-slate-50 rounded-2xl text-xs">
+                        <div>
+                          <p className="text-gray-400">Remaining</p>
+                          <p
+                            className={`font-semibold mt-0.5 ${
+                              item.isSoldOut ? "text-red-500" : "text-gray-800"
+                            }`}
+                          >
+                            {item.isSoldOut ? "Out of Stock" : item.quantity}
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-gray-400">Price / Unit</p>
+                          <p className="font-bold text-[#3D8236] mt-0.5">
+                            {item.price ? `₦${item.price}` : "Negotiable"}
+                          </p>
+                        </div>
+                      </div>
+
+                      {/* Action Buttons */}
+                      <div className="flex flex-col gap-2 mt-1">
+                        <motion.button
+                          whileTap={{ scale: 0.97 }}
+                          onClick={() => handleViewDetails(item)}
+                          className="w-full py-2.5 rounded-xl border border-gray-200 text-gray-700 font-semibold text-xs hover:border-[#3D8236] hover:text-[#3D8236] transition-colors"
+                        >
+                          View Details
+                        </motion.button>
+
+                        {!item.isSoldOut && (
+                          <motion.button
+                            whileHover={{ scale: 1.01 }}
+                            whileTap={{ scale: 0.97 }}
+                            onClick={() => handleOpenModal(item)}
+                            className="w-full py-2.5 rounded-xl bg-[#3D8236] hover:bg-[#2c7125] text-white font-semibold text-xs shadow-md shadow-[#3D8236]/20 transition-all"
+                          >
+                            Make an Offer
+                          </motion.button>
+                        )}
+                      </div>
+
+                    </div>
+
+                  </motion.div>
+                ))}
+              </AnimatePresence>
+            </motion.div>
+          )}
+
+          {/* Pagination Bar */}
+          {filteredProducts.length > itemsPerPage && (
+            <div className="flex items-center justify-between pt-8 border-t border-gray-100 mt-8">
+              <button
+                disabled={currentPage === 1}
+                onClick={() => setCurrentPage(currentPage - 1)}
+                className={`px-4 py-2 rounded-xl text-xs font-semibold transition-all ${
+                  currentPage === 1
+                    ? "bg-gray-100 text-gray-400 cursor-not-allowed"
+                    : "bg-[#3D8236] text-white hover:bg-[#2c7125]"
+                }`}
+              >
+                Previous
+              </button>
+
+              <span className="text-xs text-gray-500 font-medium">
+                Page <span className="text-gray-900 font-bold">{currentPage}</span> of {totalPages}
+              </span>
+
+              <button
+                disabled={currentPage === totalPages}
+                onClick={() => setCurrentPage(currentPage + 1)}
+                className={`px-4 py-2 rounded-xl text-xs font-semibold transition-all ${
+                  currentPage === totalPages
+                    ? "bg-gray-100 text-gray-400 cursor-not-allowed"
+                    : "bg-[#3D8236] text-white hover:bg-[#2c7125]"
+                }`}
+              >
+                Next
+              </button>
+            </div>
           )}
         </div>
 
-        <aside className='hidden lg:flex flex-col items-center sticky top-24'>
-          {alphabet.map((letter) => (
+        {/* Alphabet Sidebar Index (Desktop) */}
+        <aside className="hidden lg:flex flex-col items-center bg-white p-2.5 border border-gray-100 rounded-2xl shadow-sm sticky top-24 shrink-0 max-h-[80vh] overflow-y-auto">
+          <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2">
+            Index
+          </span>
+          <div className="flex flex-col gap-1">
+            {alphabet.map((letter) => {
+              const isSelected = selectedLetter === letter;
+              return (
+                <button
+                  key={letter}
+                  onClick={() => setSelectedLetter(isSelected ? "" : letter)}
+                  className={`w-7 h-7 rounded-lg text-xs font-bold transition-all ${
+                    isSelected
+                      ? "bg-[#3D8236] text-white shadow-sm"
+                      : "text-gray-500 hover:text-[#3D8236] hover:bg-emerald-50"
+                  }`}
+                >
+                  {letter}
+                </button>
+              );
+            })}
+          </div>
+
+          {selectedLetter && (
             <button
-              key={letter}
-              onClick={() => setSelectedLetter(letter)}
-              className={`text-xl font-medium my-1 transition ${
-                selectedLetter === letter
-                  ? "text-[#3D8236] font-bold"
-                  : "text-[#1E1E1E]"
-              } hover:text-[#3D8236]`}
+              onClick={() => setSelectedLetter("")}
+              className="mt-3 text-[10px] font-bold text-red-500 hover:underline"
             >
-              {letter}
+              Clear
             </button>
-          ))}
-          <button
-            onClick={() => setSelectedLetter("")}
-            className='mt-4 px-4 py-2 rounded-full bg-[#3D8236] text-white text-sm'
-          >
-            Clear
-          </button>
+          )}
         </aside>
+
       </section>
 
-      {filteredProducts.length > itemsPerPage && (
-        <div className='flex justify-center items-center gap-4 mt-6'>
-          {currentPage > 1 && (
-            <button
-              onClick={() => setCurrentPage(currentPage - 1)}
-              className='px-4 py-2 rounded-full bg-[#3D8236] text-white text-sm'
-            >
-              Previous
-            </button>
-          )}
-          <span className='text-sm text-gray-700'>
-            Page {currentPage} of {totalPages}
-          </span>
-          {currentPage < totalPages && (
-            <button
-              onClick={() => setCurrentPage(currentPage + 1)}
-              className='px-4 py-2 rounded-full bg-[#3D8236] text-white text-sm'
-            >
-              Next
-            </button>
-          )}
-        </div>
-      )}
-
+      {/* Modals */}
       {showModal && selectedProduct && (
         <AddListingModal
           product={{ ...selectedProduct, id: selectedProduct.id }}
@@ -443,6 +384,7 @@ const BuyersCollections = () => {
           onOff={() => setShowOfferModal(false)}
         />
       )}
+
     </main>
   );
 };

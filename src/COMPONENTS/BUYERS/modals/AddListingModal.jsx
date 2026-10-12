@@ -5,6 +5,8 @@ import Logo from "../../../assets/img/fwan.png";
 import MakeOffer from "../modals/MakeOffer";
 import { useAuth } from "../../../context/HybridAuthContext";
 import { api } from "../../../services/dataService";
+import { motion, AnimatePresence } from "framer-motion";
+import toast from "react-hot-toast";
 
 const AddListingModal = ({ onClose, onMakeOffer, product }) => {
   const [makeOffer, setMakeOffer] = useState(false);
@@ -16,62 +18,65 @@ const AddListingModal = ({ onClose, onMakeOffer, product }) => {
   const [submitting, setSubmitting] = useState(false);
   const { currentUser: user } = useAuth();
 
+  // Define fetchReviews first using useCallback so hooks below can safely reference it
+  const fetchReviews = useCallback(async () => {
+    if (!product?.id) return;
+    try {
+      const reviews = await api.listings.reviews(product.id);
+      setAllReviews(reviews || []);
+    } catch (error) {
+      console.error("Error fetching reviews:", error);
+    }
+  }, [product?.id]);
+
+  // Check if user has already reviewed
   useEffect(() => {
-    if (!user) {
+    if (!user || !product?.id) {
       setHasReviewed(false);
-      return undefined;
+      return;
     }
     let cancelled = false;
-    api.listings.reviews(product.id).then((reviews) => {
-      if (!cancelled) setHasReviewed(reviews.some((review) => (review.uid || review.userId) === user.uid));
-    }).catch((error) => console.error("Error loading reviews:", error));
-    return () => { cancelled = true; };
-  }, [product.id, user?.uid]);
+    api.listings
+      .reviews(product.id)
+      .then((reviews) => {
+        if (!cancelled && Array.isArray(reviews)) {
+          setHasReviewed(
+            reviews.some((review) => (review.uid || review.userId) === user.uid)
+          );
+        }
+      })
+      .catch((error) => console.error("Error loading reviews:", error));
+    return () => {
+      cancelled = true;
+    };
+  }, [product?.id, user?.uid]);
 
-  // const fetchReviews = async () => {
-  //   const reviewsRef = collection(
-  //     db,
-  //     "farmers_listings",
-  //     product.id,
-  //     "reviews"
-  //   );
-  //   const q = query(reviewsRef, orderBy("timestamp", "desc"));
-  //   const querySnapshot = await getDocs(q);
-  //   const fetchedReviews = querySnapshot.docs.map((doc) => ({
-  //     id: doc.id,
-  //     ...doc.data(),
-  //   }));
-  //   setAllReviews(fetchedReviews);
-  // };
-
-  const fetchReviews = useCallback(async () => {
-    setAllReviews(await api.listings.reviews(product.id));
-  }, [product.id]);
-
+  // Load reviews on mount or when fetchReviews updates
   useEffect(() => {
     fetchReviews();
   }, [fetchReviews]);
 
   const handleAddReview = async () => {
     if (!user) {
-      alert("Please log in to add a review.");
+      toast.error("Please log in to add a review.");
       return;
     }
 
     if (hasReviewed) {
-      alert("You’ve already submitted a review.");
+      toast.error("You’ve already submitted a review.");
       return;
     }
 
     if (rating === 0) {
-      alert("Please select a rating.");
+      toast.error("Please select a star rating.");
       return;
     }
 
     if (!comment.trim()) {
-      alert("Please enter a comment.");
+      toast.error("Please enter your review comment.");
       return;
     }
+
     if (submitting) return;
     setSubmitting(true);
 
@@ -79,228 +84,265 @@ const AddListingModal = ({ onClose, onMakeOffer, product }) => {
       await api.listings.addReview(product.id, { rating, comment });
       await fetchReviews();
 
+      toast.success("Review submitted successfully!");
       setShowReviewForm(false);
       setHasReviewed(true);
       setRating(0);
       setComment("");
-      setSubmitting(false);
     } catch (error) {
       console.error("Error submitting review:", error);
-      alert("Something went wrong while submitting the review.");
+      toast.error("Something went wrong while submitting the review.");
+    } finally {
       setSubmitting(false);
     }
   };
 
   const getStarColor = (starValue) => {
-    if (starValue <= 2) return "#FF4B4B"; // red
-    if (starValue === 3) return "#FFA500"; // orange
-    return "#4CAF50"; // green
+    if (starValue <= 2) return "#EF4444"; // red
+    if (starValue === 3) return "#F59E0B"; // orange
+    return "#10B981"; // green
   };
 
   return (
-    <main className='fixed inset-0 bg-black/70 flex items-center justify-center z-50'>
-      <section className='md:w-2/3 w-full h-full md:max-h-[90vh] overflow-y-auto bg-white p-4 md:rounded-xl shadow-xl'>
-        <div className='flex justify-between items-end mb-[20px] border-b-2 md:p-[15px] pb-[5px]'>
-          <img src={Logo} />
-          <button
-            className=' md:gap-[20px] hover:md:gap-[5px] transition-all duration-200 hover:cursor-pointer hover:bg-gray-100 p-[5px] md:p-[10px] rounded-[10px] flex text-green-900/70 text-[16px] md:text-[20px] font-bold'
-            onClick={onClose}
-          >
-            <Icon
-              icon='ep:back'
-              width='28'
-              height='28'
-              className='text-[#1D8338]'
-            />
-            Back to listings
-          </button>
-        </div>
+    <AnimatePresence>
+      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 backdrop-blur-sm overflow-y-auto font-[Poppins]">
+        
+        {/* Backdrop Click Handler */}
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          onClick={onClose}
+          className="fixed inset-0"
+        />
 
-        <section className='xl:flex gap-5'>
-          <img
-            src={product.image}
-            alt={product.name}
-            className=' xl:w-3/7 max-h-[450px] object-cover rounded'
-          />
-
-          <section className='mt-4 2xl:space-y-[20px]'>
-            <div>
-              <h2 className='2xl:text-[35px] xl:text-[28px] text-[35px] font-bold'>
-                {product.name}
-              </h2>
-              <p className='flex items-center 2xl:text-[18px] xl:text-[15px] text-[18px] gap-2'>
-                {product.farmer}
-                <img src={Star} className='w-4 h-4' />
-                <span>{product.rating}</span>
-              </p>
-            </div>
-
-            <div className='md:flex max-sm:space-y-[20px] max-sm:my-[16px] gap-[58px]'>
-              <p className='flex gap-2 items-center'>
-                <Icon
-                  icon='weui:location-outlined'
-                  width='34'
-                  height='34'
-                  className='text-[#1D8338]'
-                />
-                <span className='max-sm:flex max-sm:gap-[20px]'>
-                  <span className='font-semibold'>
-                    Location <br />
-                  </span>
-                  {product.location || "Location not available"}
-                </span>
-              </p>
-              <p className='flex gap-2 items-center'>
-                <Icon
-                  icon='formkit:date'
-                  width='28'
-                  height='28'
-                  className='text-[#1D8338]'
-                />
-                <span className='max-sm:flex max-sm:gap-[20px]'>
-                  <span className='font-semibold'>
-                    Harvest Date <br />
-                  </span>
-                  {product.harvestDate || "Date not available"}
-                </span>
-              </p>
-              <p className='flex gap-2 items-center'>
-                <Icon
-                  icon='ph:package-light'
-                  width='34'
-                  height='34'
-                  className='text-[#1D8338]'
-                />
-                <span className='max-sm:flex max-sm:gap-[20px]'>
-                  <span className='font-semibold'>
-                    Available Until <br />
-                  </span>
-                  {product.availableUntil || "Date not available"}
-                </span>
-              </p>
-            </div>
-
-            <div className='flex ml-[10px] gap-21'>
-              <p className='flex flex-col gap-2 '>
-                <h2 className='font-bold text-[20px]'>Quantity</h2>
-                <span className='text-[#1D8338] 2xl:text-[20px]'>
-                  {product.quantity}
-                </span>
-              </p>
-              <p className='flex flex-col gap-2 '>
-                <h2 className='font-bold text-[20px]'>Price</h2>
-                <span className='text-[#1D8338] 2xl:text-[20px]'>
-                  {product.price}
-                </span>
-              </p>
-            </div>
-
-            <div className='space-y-[10px]'>
-              <h2 className='text-[20px] font-bold'>Description</h2>
-              <p className='2xl:text-[18px] text-[14px'>
-                {product.description}
-              </p>
-              <button
-                onClick={onMakeOffer}
-                className=' w-full max-h-[56px] p-[10px] hover:bg-[#2c7125]  hover:cursor-pointer  bg-[#3D8236] rounded-[12px] text-[#FFFFFF] font-normal text-[14px] lg:text-[20px] flex justify-center items-center'
-              >
-                Make an Offer
-              </button>
-            </div>
-          </section>
-        </section>
-
-        <div className='flex justify-between items-center mt-4'>
-          <h2 className='2xl:text-[28px] text-[22px] text-black/80 font-bold'>
-            Customer Reviews
-          </h2>
-          <button
-            onClick={() => setShowReviewForm(!showReviewForm)}
-            disabled={hasReviewed}
-            className='flex gap-2 2xl:text-[20px] text-[15px] font-normal justify-center items-center border-1 rounded-[8px] px-[10px]'
-          >
-            <Icon
-              icon='material-symbols-light:add-rounded'
-              width='28'
-              height='28'
-              className='transition duration-[.5s] hover:rotate-90 '
-            />
-            {hasReviewed ? "Review Submitted" : "Add Review"}
-          </button>
-        </div>
-
-        {showReviewForm && !hasReviewed && (
-          <div className='my-4 border rounded-xl p-4 space-y-3'>
-            <div className='flex gap-2'>
-              {[1, 2, 3, 4, 5].map((star) => (
-                <img
-                  key={star}
-                  src={Star}
-                  alt={`${star} star`}
-                  className='w-6 h-6 cursor-pointer'
-                  style={{
-                    opacity: star <= rating ? 1 : 0.3,
-                    filter: `drop-shadow(0 0 2px ${getStarColor(star)})`,
-                  }}
-                  onClick={() => setRating(star)}
-                />
-              ))}
-            </div>
-            <textarea
-              placeholder='Write your review...'
-              value={comment}
-              onChange={(e) => setComment(e.target.value)}
-              className='w-full border rounded p-2'
-              rows={3}
-            />
-            <button
-              disabled={submitting}
-              onClick={handleAddReview}
-              className={`px-4 py-2 ${
-                submitting ? "bg-gray-400" : "bg-[#3D8236] hover:bg-[#2c7125]"
-              } text-white rounded`}
+        {/* Modal Window Container */}
+        <motion.div
+          initial={{ opacity: 0, scale: 0.95, y: 20 }}
+          animate={{ opacity: 1, scale: 1, y: 0 }}
+          exit={{ opacity: 0, scale: 0.95, y: 20 }}
+          transition={{ type: "spring", stiffness: 300, damping: 25 }}
+          className="bg-white rounded-3xl p-6 md:p-8 max-w-4xl w-full max-h-[90vh] overflow-y-auto relative z-10 space-y-6 shadow-2xl border border-gray-100 my-8"
+        >
+          {/* Header Navigation */}
+          <div className="flex justify-between items-center border-b border-gray-100 pb-4">
+            <img src={Logo} alt="Logo" className="h-8 object-contain" />
+            <motion.button
+              whileHover={{ scale: 1.02 }}
+              whileTap={{ scale: 0.98 }}
+              onClick={onClose}
+              className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-50 text-gray-700 hover:bg-slate-100 font-semibold text-xs transition-colors"
             >
-              {submitting ? "Submitting..." : "Submit Review"}
-            </button>
+              <Icon icon="ep:back" width={18} height={18} className="text-[#3D8236]" />
+              <span>Back to listings</span>
+            </motion.button>
           </div>
-        )}
 
-        <div className='mt-4 space-y-4'>
-          {allReviews.length > 0 ? (
-            allReviews.map((review, index) => (
-              <div key={index} className='border rounded-[12px] p-[10px]'>
-                <div className='flex justify-between'>
-                  <h3 className='text-lg font-semibold'>{review.reviewer}</h3>
-                  <div className='flex items-center gap-1'>
-                    {[...Array(review.rating)].map((_, i) => (
-                      <img
-                        key={i}
-                        src={Star}
-                        alt='star'
-                        className='w-4 h-4'
-                        style={{
-                          filter: `drop-shadow(0 0 2px ${getStarColor(
-                            review.rating
-                          )})`,
-                        }}
-                      />
-                    ))}
+          {/* Product Overview Section */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            
+            {/* Product Image */}
+            <div className="lg:col-span-5 rounded-2xl overflow-hidden bg-slate-50 border border-gray-100 h-[320px]">
+              <img
+                src={product?.image || "https://images.unsplash.com/photo-1595855759920-86582396756a?w=400&auto=format&fit=crop&q=80"}
+                alt={product?.name || "Product"}
+                className="w-full h-full object-cover"
+              />
+            </div>
+
+            {/* Product Details */}
+            <div className="lg:col-span-7 space-y-4">
+              <div>
+                <h2 className="text-2xl md:text-3xl font-bold text-gray-900">
+                  {product?.name}
+                </h2>
+                <div className="flex items-center gap-2 mt-1 text-xs font-semibold text-gray-600">
+                  <span>{product?.farmer || "Verified Farmer"}</span>
+                  <span className="w-1 h-1 rounded-full bg-gray-300" />
+                  <div className="flex items-center gap-1 bg-amber-50 text-amber-700 px-2 py-0.5 rounded-full border border-amber-200">
+                    <img src={Star} alt="Star" className="w-3.5 h-3.5" />
+                    <span>{product?.rating || "4.8"}</span>
                   </div>
                 </div>
-                <p className='text-sm text-gray-600'>{review.date}</p>
-                <p className='mt-1 text-[16px]'>{review.comment}</p>
               </div>
-            ))
-          ) : (
-            <p className='text-gray-500'>No reviews yet.</p>
-          )}
-        </div>
 
-        {makeOffer && (
-          <MakeOffer product={product} onOff={() => setMakeOffer(false)} />
-        )}
-      </section>
-    </main>
+              {/* Specs Grid */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-50 p-4 rounded-2xl border border-gray-100 text-xs">
+                <div className="flex items-center gap-2.5">
+                  <div className="p-2 rounded-xl bg-emerald-50 text-[#3D8236]">
+                    <Icon icon="weui:location-outlined" width={20} height={20} />
+                  </div>
+                  <div>
+                    <p className="text-gray-400 font-medium">Location</p>
+                    <p className="font-bold text-gray-800 truncate">{product?.location || "Available"}</p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2.5">
+                  <div className="p-2 rounded-xl bg-emerald-50 text-[#3D8236]">
+                    <Icon icon="formkit:date" width={18} height={18} />
+                  </div>
+                  <div>
+                    <p className="text-gray-400 font-medium">Harvest Date</p>
+                    <p className="font-bold text-gray-800">{product?.harvestDate || "Recent"}</p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2.5">
+                  <div className="p-2 rounded-xl bg-emerald-50 text-[#3D8236]">
+                    <Icon icon="ph:package-light" width={20} height={20} />
+                  </div>
+                  <div>
+                    <p className="text-gray-400 font-medium">Available Until</p>
+                    <p className="font-bold text-gray-800">{product?.availableUntil || "In Season"}</p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Quantity & Price Row */}
+              <div className="flex items-center justify-between bg-white border border-gray-100 p-4 rounded-2xl shadow-sm">
+                <div>
+                  <p className="text-xs text-gray-400 font-medium">Quantity in Stock</p>
+                  <p className="text-base font-bold text-gray-900 mt-0.5">{product?.quantity}</p>
+                </div>
+                <div className="text-right">
+                  <p className="text-xs text-gray-400 font-medium">Unit Price</p>
+                  <p className="text-base font-bold text-[#3D8236] mt-0.5">{product?.price}</p>
+                </div>
+              </div>
+
+              {/* Description */}
+              <div>
+                <h3 className="text-sm font-bold text-gray-900 mb-1">Description</h3>
+                <p className="text-xs text-gray-600 font-inter leading-relaxed">
+                  {product?.description || "Fresh farm produce harvested directly under optimal organic conditions."}
+                </p>
+              </div>
+
+              {/* CTA Button */}
+              <motion.button
+                whileHover={{ scale: 1.01 }}
+                whileTap={{ scale: 0.98 }}
+                onClick={() => setMakeOffer(true)}
+                className="w-full py-3.5 bg-[#3D8236] hover:bg-[#2c7125] text-white font-semibold text-xs rounded-2xl shadow-md shadow-[#3D8236]/20 transition-all flex items-center justify-center gap-2"
+              >
+                <Icon icon="solar:cart-large-minimalistic-broken" width={18} height={18} />
+                <span>Make an Offer</span>
+              </motion.button>
+            </div>
+          </div>
+
+          {/* Customer Reviews Section */}
+          <div className="pt-4 border-t border-gray-100 space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="text-lg font-bold text-gray-900">Customer Reviews</h3>
+              <motion.button
+                whileHover={{ scale: 1.02 }}
+                whileTap={{ scale: 0.98 }}
+                onClick={() => setShowReviewForm(!showReviewForm)}
+                disabled={hasReviewed}
+                className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all ${
+                  hasReviewed
+                    ? "bg-gray-100 text-gray-400 cursor-not-allowed"
+                    : "bg-emerald-50 text-[#3D8236] border border-emerald-200 hover:bg-emerald-100"
+                }`}
+              >
+                <Icon icon="material-symbols-light:add-rounded" width={18} height={18} />
+                <span>{hasReviewed ? "Review Submitted" : "Add Review"}</span>
+              </motion.button>
+            </div>
+
+            {/* Review Form Drawer */}
+            <AnimatePresence>
+              {showReviewForm && !hasReviewed && (
+                <motion.div
+                  initial={{ opacity: 0, height: 0 }}
+                  animate={{ opacity: 1, height: "auto" }}
+                  exit={{ opacity: 0, height: 0 }}
+                  className="bg-slate-50 p-4 rounded-2xl border border-gray-100 space-y-3"
+                >
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-semibold text-gray-600">Select Rating:</span>
+                    <div className="flex gap-1.5">
+                      {[1, 2, 3, 4, 5].map((star) => (
+                        <img
+                          key={star}
+                          src={Star}
+                          alt={`${star} star`}
+                          className="w-6 h-6 cursor-pointer transition-transform hover:scale-110"
+                          style={{
+                            opacity: star <= rating ? 1 : 0.3,
+                            filter: `drop-shadow(0 0 2px ${getStarColor(star)})`,
+                          }}
+                          onClick={() => setRating(star)}
+                        />
+                      ))}
+                    </div>
+                  </div>
+
+                  <textarea
+                    placeholder="Write your review about product freshness, delivery speed..."
+                    value={comment}
+                    onChange={(e) => setComment(e.target.value)}
+                    className="w-full bg-white border border-gray-200 rounded-xl p-3 text-xs text-gray-800 placeholder-gray-400 focus:outline-none focus:border-[#3D8236] transition-all resize-none"
+                    rows={3}
+                  />
+
+                  <div className="flex justify-end">
+                    <motion.button
+                      whileHover={{ scale: 1.02 }}
+                      whileTap={{ scale: 0.98 }}
+                      disabled={submitting}
+                      onClick={handleAddReview}
+                      className={`px-5 py-2.5 rounded-xl text-white text-xs font-semibold shadow-sm transition-all ${
+                        submitting ? "bg-gray-400 cursor-not-allowed" : "bg-[#3D8236] hover:bg-[#2c7125]"
+                      }`}
+                    >
+                      {submitting ? "Submitting..." : "Submit Review"}
+                    </motion.button>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+
+            {/* Reviews List */}
+            <div className="space-y-3">
+              {allReviews.length > 0 ? (
+                allReviews.map((review, index) => (
+                  <div key={index} className="bg-slate-50/70 border border-gray-100 rounded-2xl p-4 space-y-1.5">
+                    <div className="flex justify-between items-center">
+                      <h4 className="font-bold text-gray-900 text-xs">{review.reviewer || "Buyer"}</h4>
+                      <div className="flex items-center gap-1">
+                        {[...Array(review.rating || 5)].map((_, i) => (
+                          <img
+                            key={i}
+                            src={Star}
+                            alt="star"
+                            className="w-3.5 h-3.5"
+                            style={{
+                              filter: `drop-shadow(0 0 2px ${getStarColor(review.rating)})`,
+                            }}
+                          />
+                        ))}
+                      </div>
+                    </div>
+                    <p className="text-[11px] text-gray-400">{review.date || "Recent"}</p>
+                    <p className="text-xs text-gray-700 font-inter">{review.comment}</p>
+                  </div>
+                ))
+              ) : (
+                <p className="text-xs text-gray-400 text-center py-6">No customer reviews yet.</p>
+              )}
+            </div>
+          </div>
+
+          {/* Make Offer Modal Sub-overlay */}
+          {makeOffer && (
+            <MakeOffer product={product} onOff={() => setMakeOffer(false)} />
+          )}
+        </motion.div>
+      </div>
+    </AnimatePresence>
   );
 };
 

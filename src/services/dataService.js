@@ -1,6 +1,6 @@
 import * as firebase from "./firebaseProvider";
 import { api as expressApi, ApiError, payForOffer as expressPayForOffer, subscribeLive } from "./api";
-import { getToken } from "./api";
+import { getToken, setToken } from "./api";
 import {
   getBackendMode,
   getBackendState,
@@ -48,6 +48,19 @@ function unavailableError() {
   return new ApiError(0, {
     error: { code: "network", message: "Server unavailable, please try again." },
   });
+}
+
+async function adminRequest(call) {
+  try {
+    return await call();
+  } catch (error) {
+    if (canFallback(error)) {
+      throw new ApiError(0, {
+        error: { code: "admin_server_unavailable", message: "Admin tools need the main server." },
+      });
+    }
+    throw error;
+  }
 }
 
 function normalizeListing(item) {
@@ -112,32 +125,121 @@ async function invoke(expressCall, firebaseCall, { allowUnauthenticatedFallback 
   }
 }
 
+const firebaseCredentialCodes = new Set([
+  "auth/invalid-credential",
+  "auth/invalid-login-credentials",
+  "auth/user-not-found",
+  "auth/wrong-password",
+]);
+
+function isFirebaseCredentialError(error) {
+  return firebaseCredentialCodes.has(error?.code);
+}
+
+function incorrectCredentialsError() {
+  return new ApiError(401, { error: { code: "invalid_credentials", message: "Incorrect email or password." } });
+}
+
+async function retryExpressLogin(credentials, role) {
+  return expressApi.auth.login({ ...credentials, role });
+}
+
 async function expressLogin(credentials, role) {
-  const response = await expressApi.auth.login({ ...credentials, role });
-  setSessionProvider("express", credentials.email);
+  let accountConnected = false;
   try {
-    const user = await firebase.auth.mirrorLogin(credentials.email, credentials.password);
-    localStorage.setItem(EMAIL_KEY, user.email.toLowerCase());
-  } catch (error) {
-    console.info("Firebase backup sign-in was unavailable.", error);
+    let response;
+    try {
+      response = await expressApi.auth.login({ ...credentials, role });
+    } catch (loginError) {
+      if (loginError.code === "password_setup_required") {
+        let firebaseSession;
+        try {
+          firebaseSession = await firebase.auth.signInExpressFirebase(credentials.email, credentials.password);
+        } catch (error) {
+          if (isFirebaseCredentialError(error)) throw incorrectCredentialsError();
+          throw error;
+        }
+
+        try {
+          await expressApi.auth.claimWithFirebase(firebaseSession.idToken, credentials.password);
+        } catch (claimError) {
+          if (claimError.status !== 409) {
+            if (claimError.status === 400) claimError.message = `${claimError.message} Use Forgot password if you need to reset it.`;
+            if (claimError.status === 401) claimError.message = "Firebase sign-in expired. Please try again.";
+            if (claimError.status === 404) claimError.message = "No Express account matches this Firebase email.";
+            if (claimError.status === 502) claimError.message = "Firebase is temporarily unavailable. Please try again shortly.";
+            if (claimError.status === 0) claimError.message = "Could not reach the server. Check your connection and try again.";
+            throw claimError;
+          }
+        }
+
+        response = await retryExpressLogin(credentials, role);
+        accountConnected = true;
+      } else if (loginError.status === 401) {
+        let migration;
+        try {
+          migration = await firebase.auth.getExpressMigrationProfile(credentials.email, credentials.password, role);
+        } catch (error) {
+          if (isFirebaseCredentialError(error)) throw incorrectCredentialsError();
+          throw error;
+        }
+
+        try {
+          await expressApi.auth.register({ ...migration.profile, password: credentials.password });
+        } catch (error) {
+          if (error.status === 409) throw incorrectCredentialsError();
+          throw error;
+        }
+        response = await retryExpressLogin(credentials, role);
+      } else {
+        throw loginError;
+      }
+    }
+
+    setSessionProvider("express", credentials.email);
+    return accountConnected ? { ...response, accountConnected: true } : response;
+  } finally {
+    await firebase.auth.logout().catch(() => {});
   }
-  return response;
 }
 
 async function expressRegister(data) {
-  const response = await expressApi.auth.register(data);
+  let firebaseUser;
   try {
-    await firebase.auth.mirrorRegister(data);
+    firebaseUser = await firebase.auth.createAccountWithoutVerification(data);
   } catch (error) {
-    console.info("Firebase backup registration was unavailable.", error);
+    if (error?.code === "auth/email-already-in-use") {
+      throw new ApiError(409, {
+        error: { code: "firebase_email_exists", message: "This email already has an account. Please sign in instead." },
+      });
+    }
+    console.info("Firebase account creation was unavailable.", error?.code || "unknown");
   }
+
+  let response;
+  try {
+    response = await expressApi.auth.register(data);
+  } catch (error) {
+    if (firebaseUser?.uid) await firebase.auth.rollbackExpressRegistration(firebaseUser.uid);
+    throw error;
+  }
+
+  if (response.token) setToken(response.token);
+  setSessionProvider("express", data.email);
+  await firebase.auth.logout().catch(() => {});
   return response;
 }
 
 const auth = {
   register: (data) => {
     const registration = { name: data.name, email: data.email, phone: data.phone, password: data.password, role: data.role };
-    return invoke(() => expressRegister(registration), () => firebase.auth.register(registration));
+    return invoke(
+      () => expressRegister(registration),
+      () => firebase.auth.createAccountWithoutVerification(registration).then((user) => {
+        setSessionProvider("firebase", registration.email);
+        return user;
+      }),
+    );
   },
   login: (email, password, role) => {
     const credentials = typeof email === "object" ? email : { email, password, role };
@@ -148,6 +250,15 @@ const auth = {
       return response;
       }),
     );
+  },
+  loginAdmin: async ({ email, password }) => {
+    const response = await expressApi.auth.login({ email, password, role: "admin" });
+    setSessionProvider("express", email);
+    return response;
+  },
+  logoutAdmin: () => {
+    expressApi.auth.logout();
+    setSessionProvider(null);
   },
   logout: async () => {
     expressApi.auth.logout();
@@ -234,8 +345,24 @@ const uploads = {
   image: (dataUrl) => invoke(() => expressApi.uploads.image(dataUrl), () => firebase.uploads.image(dataUrl)),
 };
 
+const admin = {
+  stats: () => adminRequest(() => expressApi.admin.stats()),
+  users: (params) => adminRequest(() => expressApi.admin.users(params)),
+  setActive: (id, active) => adminRequest(() => expressApi.admin.setActive(id, active)),
+  payments: () => adminRequest(() => expressApi.admin.payments()),
+  listings: (params) => adminRequest(() => expressApi.listings.list(params)),
+  deleteListing: (id) => adminRequest(() => expressApi.listings.remove(id)),
+  offers: (params) => adminRequest(() => expressApi.offers.list(params)),
+  orders: () => adminRequest(() => expressApi.orders.list()),
+  prices: () => adminRequest(() => expressApi.prices()),
+  updatePrices: (items, source) => adminRequest(() => expressApi.prices.update(items, source)),
+  changePassword: (currentPassword, newPassword) => adminRequest(() => expressApi.auth.changePassword(currentPassword, newPassword)),
+  forgotPassword: (email) => adminRequest(() => expressApi.auth.forgotPassword(email)),
+};
+
 export const api = {
   auth,
+  admin,
   users,
   uploads,
   listings,

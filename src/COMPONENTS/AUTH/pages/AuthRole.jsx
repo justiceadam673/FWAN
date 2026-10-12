@@ -41,14 +41,15 @@ const AuthRole = () => {
       path: "/buyersignup",
       icon: "fluent-emoji-flat:shopping-cart",
     },
+    {
+      title: "Administrator",
+      description: "Manage FWAN users, listings and payments.",
+      path: "/adminsignin",
+      icon: "lucide:shield-check",
+    },
   ];
 
   const disabledRoles = [
-    {
-      title: "Admin",
-      description: "Sign up as an admin to manage platform activities.",
-      icon: "fluent-emoji-flat:shield",
-    },
     {
       title: "Logistics",
       description: "Sign up as a delivery partner to handle logistics.",
@@ -173,7 +174,7 @@ const AuthRole = () => {
             </div>
 
             {/* Divider Line (lg screens) */}
-            <div className='hidden lg:block lg:col-span-1 h-full min-h-[340px] flex items-center justify-center'>
+            <div className='hidden lg:flex lg:col-span-1 h-full min-h-[340px] items-center justify-center'>
               <div className='w-px h-full bg-gradient-to-b from-transparent via-gray-200 to-transparent'></div>
             </div>
 

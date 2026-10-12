@@ -4,10 +4,6 @@ import Img from "../../../assets/img/signinimg.png";
 import { NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../../../context/HybridAuthContext";
 import { api } from "../../../services/dataService";
-import VerificationPrompt, {
-  startVerificationCooldown,
-  useVerificationCooldown,
-} from "../components/VerificationPrompt";
 import { toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import { motion, AnimatePresence } from "framer-motion";
@@ -20,10 +16,7 @@ const FarmerSignIn = () => {
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showResetModal, setShowResetModal] = useState(false);
-  const [showVerification, setShowVerification] = useState(false);
-  const [verificationMessage, setVerificationMessage] = useState("Please verify your email first. Check your inbox.");
-  const [resending, setResending] = useState(false);
-  const [cooldown, setCooldown] = useVerificationCooldown();
+  const [resetLoading, setResetLoading] = useState(false);
 
   const navigate = useNavigate();
   const { signIn } = useAuth();
@@ -38,17 +31,12 @@ const FarmerSignIn = () => {
     setLoading(true);
 
     try {
-      await signIn(formData.email, formData.password, "farmer");
-      toast.success("Logged in as farmer!");
+      const response = await signIn(formData.email, formData.password, "farmer");
+      toast.success(response?.accountConnected ? "Your account has been connected to the new server." : "Logged in as farmer!");
       navigate("/farmersoverview");
     } catch (error) {
       console.error("Login error:", error);
-      if (error.status === 403 && error.code === "email_not_verified") {
-        setShowVerification(true);
-        setVerificationMessage("Please verify your email first. Check your inbox.");
-      } else {
-        toast.error(error.message || "Something went wrong. Try again.");
-      }
+      toast.error(error.message || "Something went wrong. Try again.");
       setLoading(false);
     }
   };
@@ -62,32 +50,15 @@ const FarmerSignIn = () => {
   };
 
   const confirmPasswordReset = async () => {
-    setShowResetModal(false);
+    setResetLoading(true);
     try {
       await api.auth.forgotPassword(formData.email);
     } catch (error) {
       console.error("Reset request failed:", error);
     } finally {
+      setShowResetModal(false);
       toast.success("If that email is registered, a reset link has been sent.");
-    }
-  };
-
-  const handleResendVerification = async () => {
-    setResending(true);
-    try {
-      const result = await api.auth.resendVerification(formData.email);
-      setVerificationMessage(result?.message || "Verification email sent. Check your inbox.");
-      setCooldown(startVerificationCooldown());
-      toast.success(result?.message || "Verification email sent.");
-    } catch (error) {
-      if (error.status === 429 || error.code === "cooldown") {
-        setCooldown(startVerificationCooldown());
-        toast.error("Please wait a minute before requesting another email");
-      } else {
-        toast.error(error.message || "Could not resend the verification email.");
-      }
-    } finally {
-      setResending(false);
+      setResetLoading(false);
     }
   };
 
@@ -144,9 +115,10 @@ const FarmerSignIn = () => {
                   whileTap={{ scale: 0.98 }}
                   type='button'
                   onClick={confirmPasswordReset}
-                  className='px-5 py-2.5 rounded-xl bg-[#3D8236] hover:bg-[#2f6a2a] text-white text-sm font-semibold shadow-md shadow-[#3D8236]/20 transition-all'
+                  disabled={resetLoading}
+                  className='px-5 py-2.5 rounded-xl bg-[#3D8236] hover:bg-[#2f6a2a] text-white text-sm font-semibold shadow-md shadow-[#3D8236]/20 transition-all disabled:cursor-not-allowed disabled:opacity-60'
                 >
-                  Send Recovery Link
+                  {resetLoading ? "Sending..." : "Send Recovery Link"}
                 </motion.button>
               </div>
             </motion.div>
@@ -212,19 +184,6 @@ const FarmerSignIn = () => {
             </div>
 
             <div className='max-w-md w-full mx-auto my-auto'>
-              {showVerification && (
-                <div className='mb-6'>
-                  <VerificationPrompt
-                    title='Email not verified'
-                    message={verificationMessage}
-                    email={formData.email}
-                    seconds={cooldown}
-                    loading={resending}
-                    onResend={handleResendVerification}
-                    showSpamNote={false}
-                  />
-                </div>
-              )}
               {/* Header */}
               <div className='mb-8'>
                 <h1 className='text-2xl sm:text-3xl font-bold text-gray-900 tracking-tight'>

@@ -1,9 +1,9 @@
 import React, { useState, useEffect, useRef } from "react";
 import { Icon } from "@iconify/react";
-import { getAuth, updateProfile } from "firebase/auth";
-import { getDoc, updateDoc, doc } from "firebase/firestore";
-import { db } from "../../../FireBaseConfig";
+import { useAuth } from "../../../context/HybridAuthContext";
+import { api } from "../../../services/dataService";
 import toast, { Toaster } from "react-hot-toast";
+import { motion, AnimatePresence } from "framer-motion";
 
 const BuyersProfile = () => {
   const [formData, setFormData] = useState({
@@ -26,38 +26,30 @@ const BuyersProfile = () => {
   const fileInputRef = useRef(null);
   const videoRef = useRef(null);
   const canvasRef = useRef(null);
-
-  // const imgbbApiKey = import.meta.env.VITE_IMGBB_API_KEY;
-  const imgbbApiKey = "337c1b7d614d9e354d1aaaf93793d4a8";
+  const { currentUser, refresh } = useAuth();
 
   const getInitialsAvatar = () => {
-    const initials = `${formData.firstName.charAt(0)}${formData.lastName.charAt(
-      0
-    )}`;
-    return `https://ui-avatars.com/api/?name=${initials}&background=3D8236&color=fff&size=400&rounded=true`;
+    const initials = `${formData.firstName.charAt(0)}${formData.lastName.charAt(0)}`;
+    return `https://ui-avatars.com/api/?name=${initials || "U"}&background=3D8236&color=fff&size=400&bold=true`;
   };
 
-  // Fetch user profile
+  // Fetch user profile data
   useEffect(() => {
     const fetchUserData = async () => {
-      const auth = getAuth();
-      const user = auth.currentUser;
-      if (!user) return;
+      if (!currentUser) return;
 
       try {
-        const docRef = doc(db, "users", user.uid);
-        const docSnap = await getDoc(docRef);
-        if (docSnap.exists()) {
-          const data = docSnap.data();
-          const photoURL = data.photoURL || user.photoURL || "";
-          const fullName = data.name || user.displayName || "";
+        const data = await api.auth.me();
+        if (data) {
+          const photoURL = data.photoURL || currentUser.photoURL || "";
+          const fullName = data.name || currentUser.displayName || "";
           const [firstName, ...rest] = fullName.split(" ");
           const lastName = rest.join(" ");
 
           const userInfo = {
             firstName: data.firstName || firstName || "",
             lastName: data.lastName || lastName || "",
-            email: data.email || user.email || "",
+            email: data.email || currentUser.email || "",
             phone: data.phone || "",
             address: data.address || "",
             photoURL: photoURL,
@@ -73,7 +65,10 @@ const BuyersProfile = () => {
     };
 
     fetchUserData();
+  }, [currentUser?.uid]);
 
+  // Cleanup stream when unmounting
+  useEffect(() => {
     return () => {
       if (stream) stream.getTracks().forEach((track) => track.stop());
     };
@@ -101,7 +96,7 @@ const BuyersProfile = () => {
       if (videoRef.current) videoRef.current.srcObject = mediaStream;
       setShowCamera(true);
     } catch (err) {
-      toast.error("Camera access failed. Please check permissions.");
+      toast.error("Camera access failed. Please check device permissions.");
       console.error(err);
     }
   };
@@ -115,53 +110,13 @@ const BuyersProfile = () => {
   };
 
   const uploadToImgBB = async (blob, retries = 2) => {
-    if (!navigator.onLine) {
-      throw new Error("No internet connection");
-    }
-
-    const formData = new FormData();
-    formData.append("image", blob);
-
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 15000);
-
-    try {
-      const response = await fetch(
-        `https://api.imgbb.com/1/upload?key=${imgbbApiKey}`,
-        {
-          method: "POST",
-          body: formData,
-          signal: controller.signal,
-        }
-      );
-
-      clearTimeout(timeoutId);
-
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-
-      const data = await response.json();
-      if (data.success) {
-        return data.data.url;
-      } else {
-        throw new Error(data.error?.message || "Image upload failed");
-      }
-    } catch (error) {
-      console.error("Error uploading to imgBB:", error);
-
-      if (retries > 0) {
-        toast.warning(`Upload failed. Retrying (${retries} attempts left)...`);
-        await new Promise((resolve) => setTimeout(resolve, 1000));
-        return uploadToImgBB(blob, retries - 1);
-      }
-
-      throw new Error(
-        error.name === "AbortError"
-          ? "Upload timed out. Please try again."
-          : "Failed to upload image. Please check your connection."
-      );
-    }
+    const dataUrl = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = reject;
+      reader.readAsDataURL(blob);
+    });
+    return api.uploads.image(dataUrl);
   };
 
   const capturePhoto = async () => {
@@ -210,12 +165,12 @@ const BuyersProfile = () => {
     if (!file) return;
 
     if (!file.type.match("image.*")) {
-      toast.error("Please select an image file");
+      toast.error("Please select a valid image file");
       return;
     }
 
     if (file.size > 5 * 1024 * 1024) {
-      toast.error("Image size should be less than 5MB");
+      toast.error("Image file size should be less than 5MB");
       return;
     }
 
@@ -243,29 +198,21 @@ const BuyersProfile = () => {
   const handleSaveClick = async () => {
     if (!hasChanges) return;
 
-    const auth = getAuth();
-    const user = auth.currentUser;
-    if (!user) {
+    if (!currentUser) {
       toast.error("Please log in to save changes");
       return;
     }
 
     try {
-      const userRef = doc(db, "users", user.uid);
-      await updateDoc(userRef, {
-        ...formData,
+      await api.users.updateMe({
+        phone: formData.phone,
+        address: formData.address,
         name: `${formData.firstName} ${formData.lastName}`.trim(),
         photoURL: formData.photoURL || "",
       });
+      await refresh();
 
-      // Update auth profile if photoURL changed
-      if (user.photoURL !== formData.photoURL) {
-        await updateProfile(user, {
-          photoURL: formData.photoURL,
-        });
-      }
-
-      toast.success("Profile updated successfully!");
+      toast.success("Profile details updated successfully!");
       setHasChanges(false);
       setEditState({});
     } catch (error) {
@@ -274,196 +221,252 @@ const BuyersProfile = () => {
     }
   };
 
-  const renderField = (label, name, type = "text") => (
-    <div className='mb-4'>
-      <div className='flex justify-between items-center mb-1'>
-        <label htmlFor={name} className='text-gray-700 font-medium'>
-          {label}
-        </label>
-        <button
-          onClick={() => handleEditToggle(name)}
-          className='text-primary flex items-center gap-1 hover:text-primary-dark'
-        >
-          <Icon icon='material-symbols:edit-outline' />
-          {editState[name] ? "Done" : "Edit"}
-        </button>
+  const renderField = (label, name, type = "text") => {
+    const isEditing = editState[name];
+    return (
+      <div className="mb-5">
+        <div className="flex justify-between items-center mb-1.5">
+          <label htmlFor={name} className="text-xs font-semibold text-gray-500 uppercase tracking-wider">
+            {label}
+          </label>
+          <button
+            type="button"
+            onClick={() => handleEditToggle(name)}
+            className="text-xs font-semibold text-[#3D8236] hover:text-[#2c7125] flex items-center gap-1 transition-colors"
+          >
+            <Icon icon={isEditing ? "lucide:check" : "lucide:edit-2"} width={14} height={14} />
+            <span>{isEditing ? "Done" : "Edit"}</span>
+          </button>
+        </div>
+
+        <div className="relative">
+          <input
+            type={type}
+            id={name}
+            name={name}
+            value={formData[name]}
+            onChange={handleInputChange}
+            disabled={!isEditing}
+            className={`w-full px-4 py-3 rounded-2xl text-sm font-medium transition-all ${
+              isEditing
+                ? "bg-white border-2 border-[#3D8236] text-gray-900 shadow-sm focus:outline-none ring-2 ring-[#3D8236]/20"
+                : "bg-slate-50 border border-gray-200 text-gray-700 cursor-not-allowed"
+            }`}
+          />
+        </div>
       </div>
-      <input
-        type={type}
-        id={name}
-        name={name}
-        value={formData[name]}
-        onChange={handleInputChange}
-        disabled={!editState[name]}
-        className={`w-full px-4 py-3 rounded-lg border ${
-          editState[name] ? "border-primary" : "border-gray-300"
-        } focus:ring focus:ring-primary outline-none transition-all`}
-      />
-    </div>
-  );
+    );
+  };
 
   return (
-    <div className='max-w-6xl mx-auto px-4 py-8 relative'>
-      <Toaster position='top-right' />
+    <main className="w-full max-w-6xl mx-auto p-4 md:p-8 font-[Poppins] relative">
+      <Toaster position="top-right" />
 
-      {isUploading && (
-        <div className='fixed inset-0 z-50 flex items-center justify-center bg-black/50'>
-          <div className='bg-white p-6 rounded-lg max-w-sm w-full text-center'>
-            <div className='h-8 w-8 border-4 border-t-primary border-r-primary border-b-transparent border-l-transparent rounded-full animate-spin mx-auto mb-4'></div>
-            <p className='font-medium'>Uploading Image</p>
-            <p className='text-sm text-gray-500 mt-1'>Please wait...</p>
-          </div>
-        </div>
-      )}
+      {/* Uploading Backdrop Overlay */}
+      <AnimatePresence>
+        {isUploading && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm"
+          >
+            <div className="bg-white p-6 rounded-3xl max-w-sm w-full text-center shadow-2xl border border-gray-100">
+              <Icon
+                icon="svg-spinners:180-ring-with-bg"
+                className="text-[#3D8236] w-12 h-12 mx-auto mb-3"
+              />
+              <p className="font-bold text-gray-900 text-base">Uploading Profile Image</p>
+              <p className="text-xs text-gray-400 mt-1">Please wait while your image is saved...</p>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
-      <div className='bg-white rounded-xl shadow-md'>
-        <div className='lg:flex'>
-          {/* Profile Photo Section */}
-          <div className='lg:w-1/3 p-6 bg-gray-50 flex flex-col items-center'>
-            <div className='relative mb-4'>
-              <div className='w-40 h-40 rounded-full overflow-hidden border-4 border-white shadow-lg'>
-                {previewImage ? (
+      <div className="bg-white rounded-3xl border border-gray-100 shadow-sm overflow-hidden">
+        <div className="lg:flex">
+          
+          {/* Left Avatar Sidebar */}
+          <div className="lg:w-1/3 p-8 bg-slate-50/80 border-b lg:border-b-0 lg:border-r border-gray-100 flex flex-col items-center justify-between">
+            
+            <div className="flex flex-col items-center w-full">
+              {/* Profile Avatar Container */}
+              <div className="relative mb-6 group">
+                <div className="w-40 h-40 rounded-3xl overflow-hidden border-4 border-white shadow-xl ring-2 ring-[#3D8236]/20 relative">
                   <img
-                    src={previewImage}
-                    alt='Profile'
-                    className='w-full h-full object-cover'
+                    src={previewImage || getInitialsAvatar()}
+                    alt="Profile Avatar"
+                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                     onError={(e) => {
                       e.target.src = getInitialsAvatar();
                     }}
                   />
-                ) : (
-                  <img
-                    src={getInitialsAvatar()}
-                    alt='Initials'
-                    className='w-full h-full object-cover'
-                  />
-                )}
+                </div>
+
+                <span className="absolute bottom-2 right-2 w-4 h-4 bg-emerald-500 border-2 border-white rounded-full shadow-sm" />
+              </div>
+
+              {/* Upload Dropdown Trigger */}
+              <div className="relative w-full max-w-xs">
+                <motion.button
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.98 }}
+                  onClick={() => setShowImageOptions(!showImageOptions)}
+                  disabled={isUploading}
+                  className="w-full bg-[#3D8236] hover:bg-[#2c7125] text-white font-semibold text-xs py-3 px-4 rounded-2xl shadow-md shadow-[#3D8236]/20 flex items-center justify-center gap-2 transition-all"
+                >
+                  <Icon icon="lucide:camera" width={18} height={18} />
+                  <span>{formData.photoURL ? "Change Photo" : "Upload Photo"}</span>
+                </motion.button>
+
+                <AnimatePresence>
+                  {showImageOptions && (
+                    <motion.div
+                      initial={{ opacity: 0, y: 10, scale: 0.95 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      exit={{ opacity: 0, y: 10, scale: 0.95 }}
+                      className="absolute left-0 right-0 mt-2 bg-white rounded-2xl shadow-xl border border-gray-100 py-2 z-20"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => {
+                          fileInputRef.current.click();
+                          setShowImageOptions(false);
+                        }}
+                        className="w-full text-left px-4 py-2.5 hover:bg-slate-50 text-xs font-semibold text-gray-700 flex items-center gap-2 transition-colors"
+                      >
+                        <Icon icon="lucide:image" className="text-[#3D8236]" width={16} height={16} />
+                        Choose from device
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          startCamera();
+                          setShowImageOptions(false);
+                        }}
+                        className="w-full text-left px-4 py-2.5 hover:bg-slate-50 text-xs font-semibold text-gray-700 flex items-center gap-2 transition-colors"
+                      >
+                        <Icon icon="lucide:video" className="text-[#3D8236]" width={16} height={16} />
+                        Take live photo
+                      </button>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+
+              <input
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={handleImageUpload}
+                ref={fileInputRef}
+                disabled={isUploading}
+              />
+
+              <div className="mt-6 text-center">
+                <h3 className="text-lg font-bold text-gray-900">
+                  {formData.firstName} {formData.lastName}
+                </h3>
+                <p className="text-xs text-gray-500 font-inter mt-0.5">{formData.email}</p>
               </div>
             </div>
 
-            <div className='relative'>
-              <button
-                onClick={() => setShowImageOptions(!showImageOptions)}
-                disabled={isUploading}
-                className={`${
-                  isUploading
-                    ? "bg-gray-400"
-                    : "bg-green-500 hover:bg-green-600"
-                } text-white px-4 py-2 rounded-lg flex items-center gap-2 transition-colors`}
-              >
-                <Icon icon='ic:baseline-cloud-upload' />
-                {formData.photoURL ? "Change Photo" : "Upload Photo"}
-              </button>
-
-              {showImageOptions && (
-                <div className='absolute mt-2 w-48 bg-white shadow-lg rounded-md z-10 py-1 border border-gray-200'>
-                  <button
-                    onClick={() => {
-                      fileInputRef.current.click();
-                      setShowImageOptions(false);
-                    }}
-                    className='w-full text-left px-4 py-2 hover:bg-gray-100 text-sm flex items-center'
-                  >
-                    <Icon icon='ic:baseline-insert-photo' className='mr-2' />
-                    Choose from device
-                  </button>
-                  <button
-                    onClick={() => {
-                      startCamera();
-                      setShowImageOptions(false);
-                    }}
-                    className='w-full text-left px-4 py-2 hover:bg-gray-100 text-sm flex items-center'
-                  >
-                    <Icon icon='mdi:camera' className='mr-2' />
-                    Take photo
-                  </button>
-                </div>
-              )}
+            <div className="w-full pt-6 border-t border-gray-200/60 mt-6 text-center">
+              <span className="inline-block bg-[#3D8236]/10 text-[#3D8236] text-[11px] font-bold px-3 py-1 rounded-full">
+                Buyer Account
+              </span>
             </div>
 
-            <input
-              type='file'
-              accept='image/*'
-              className='hidden'
-              onChange={handleImageUpload}
-              ref={fileInputRef}
-              disabled={isUploading}
-            />
-
-            <div className='mt-4 text-center'>
-              <h3 className='text-xl font-semibold text-gray-800'>
-                {formData.firstName} {formData.lastName}
-              </h3>
-              <p className='text-gray-600'>{formData.email}</p>
-            </div>
           </div>
 
-          {/* Profile Info Form */}
-          <div className='lg:w-2/3 p-8'>
-            <h2 className='text-2xl font-bold mb-6 text-gray-800'>
-              Profile Information
-            </h2>
+          {/* Right Form Info Section */}
+          <div className="lg:w-2/3 p-6 md:p-10">
+            <div className="mb-6">
+              <h2 className="text-xl font-bold text-gray-900">
+                Profile Settings
+              </h2>
+              <p className="text-xs text-gray-500 font-inter mt-0.5">
+                Update your account info and delivery addresses.
+              </p>
+            </div>
 
-            <div className='grid md:grid-cols-2 gap-6'>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6">
               {renderField("First Name", "firstName")}
               {renderField("Last Name", "lastName")}
             </div>
 
             {renderField("Email Address", "email", "email")}
             {renderField("Phone Number", "phone", "tel")}
-            {renderField("Address", "address")}
+            {renderField("Delivery Address", "address")}
 
-            <div className='mt-8 text-right'>
-              <button
+            <div className="mt-8 pt-6 border-t border-gray-100 flex justify-end">
+              <motion.button
+                whileHover={{ scale: hasChanges && !isUploading ? 1.02 : 1 }}
+                whileTap={{ scale: hasChanges && !isUploading ? 0.98 : 1 }}
                 onClick={handleSaveClick}
                 disabled={!hasChanges || isUploading}
-                className={`px-6 py-3 font-medium rounded-lg transition-colors ${
+                className={`px-8 py-3.5 rounded-2xl font-semibold text-xs transition-all shadow-md ${
                   hasChanges && !isUploading
-                    ? "bg-green-500 text-white hover:bg-green-600"
-                    : "bg-gray-200 text-gray-500 cursor-not-allowed"
+                    ? "bg-[#3D8236] hover:bg-[#2c7125] text-white shadow-[#3D8236]/20"
+                    : "bg-gray-100 text-gray-400 cursor-not-allowed shadow-none"
                 }`}
               >
-                {isUploading ? "Saving..." : "Save Changes"}
-              </button>
+                {isUploading ? "Saving Changes..." : "Save Changes"}
+              </motion.button>
             </div>
           </div>
+
         </div>
       </div>
 
-      {/* Camera Modal */}
-      {showCamera && (
-        <div className='fixed inset-0 z-50 flex items-center justify-center bg-black/70'>
-          <div className='bg-white p-6 rounded-lg max-w-md w-full'>
-            <h3 className='text-xl font-bold mb-4'>Take a Photo</h3>
-            <div className='relative'>
-              <video
-                ref={videoRef}
-                autoPlay
-                playsInline
-                className='w-full mb-4 rounded border border-gray-200'
-              />
-              <div className='absolute inset-0 border-4 border-white rounded pointer-events-none'></div>
-            </div>
-            <canvas ref={canvasRef} className='hidden' />
-            <div className='flex justify-center gap-4'>
-              <button
-                onClick={capturePhoto}
-                className='bg-green-500 text-white px-4 py-2 rounded hover:bg-green-600 flex items-center'
-              >
-                <Icon icon='mdi:camera' className='mr-2' />
-                Capture
-              </button>
-              <button
-                onClick={stopCamera}
-                className='bg-red-500 text-white px-4 py-2 rounded hover:bg-red-600'
-              >
-                Cancel
-              </button>
-            </div>
+      {/* Live Camera Viewport Modal */}
+      <AnimatePresence>
+        {showCamera && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-md p-4">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.9, y: 20 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.9, y: 20 }}
+              className="bg-white p-6 rounded-3xl max-w-md w-full shadow-2xl border border-gray-100 relative"
+            >
+              <h3 className="text-lg font-bold text-gray-900 mb-4">Take Profile Photo</h3>
+
+              <div className="relative rounded-2xl overflow-hidden bg-black aspect-video mb-6 border border-gray-200">
+                <video
+                  ref={videoRef}
+                  autoPlay
+                  playsInline
+                  className="w-full h-full object-cover"
+                />
+              </div>
+
+              <canvas ref={canvasRef} className="hidden" />
+
+              <div className="flex gap-3">
+                <motion.button
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.98 }}
+                  onClick={capturePhoto}
+                  className="w-1/2 bg-[#3D8236] hover:bg-[#2c7125] text-white font-semibold text-xs py-3 rounded-2xl shadow-md shadow-[#3D8236]/20 flex items-center justify-center gap-2"
+                >
+                  <Icon icon="lucide:camera" width={16} height={16} />
+                  <span>Capture</span>
+                </motion.button>
+
+                <button
+                  type="button"
+                  onClick={stopCamera}
+                  className="w-1/2 bg-red-50 hover:bg-red-100 text-red-600 font-semibold text-xs py-3 rounded-2xl transition-colors"
+                >
+                  Cancel
+                </button>
+              </div>
+            </motion.div>
           </div>
-        </div>
-      )}
-    </div>
+        )}
+      </AnimatePresence>
+    </main>
   );
 };
 

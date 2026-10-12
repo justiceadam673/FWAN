@@ -93,6 +93,7 @@ async function request(method, path, body, { auth = true } = {}) {
 const get = (path) => request("GET", path);
 const post = (path, body = {}) => request("POST", path, body);
 const patch = (path, body) => request("PATCH", path, body);
+const put = (path, body) => request("PUT", path, body);
 const del = (path) => request("DELETE", path);
 const qs = (values = {}) => {
   const search = new URLSearchParams(
@@ -102,6 +103,9 @@ const qs = (values = {}) => {
 };
 
 export const toDate = (value) => (value ? new Date(value?.toDate ? value.toDate() : value) : null);
+
+const prices = () => get("/prices").then((response) => response.data);
+prices.update = (items, source) => put("/prices", { items, source }).then((response) => response.data ?? response);
 
 export const api = {
   auth: {
@@ -114,6 +118,8 @@ export const api = {
     logout: () => setToken(null),
     me: () => get("/auth/me").then((response) => response.user),
     verifyEmail: (token) => request("POST", "/auth/verify-email", { token }, { auth: false }),
+    claimWithFirebase: (idToken, password) => request("POST", "/auth/claim-with-firebase", { idToken, password }, { auth: false }),
+    verifyWithFirebase: (idToken) => request("POST", "/auth/verify-with-firebase", { idToken }, { auth: false }),
     resendVerification: (email) => request("POST", "/auth/resend-verification", { email }, { auth: false }),
     forgotPassword: (email) => request("POST", "/auth/forgot-password", { email }, { auth: false }),
     resetPassword: (token, password) => request("POST", "/auth/reset-password", { token, password }, { auth: false }),
@@ -165,6 +171,12 @@ export const api = {
     add: (body) => post("/revenue", body).then((response) => response.data),
     remove: (id) => del(`/revenue/${id}`),
   },
+  admin: {
+    stats: () => get("/admin/stats"),
+    users: (params) => get(`/admin/users${qs(params)}`),
+    setActive: (id, active) => patch(`/admin/users/${id}/active`, { active }),
+    payments: () => get("/admin/payments"),
+  },
   dashboard: () => get("/dashboard").then((response) => response.data),
   tracking: {
     list: () => get("/tracking").then((response) => response.data),
@@ -173,7 +185,8 @@ export const api = {
     startDemo: (orderId) => post(`/tracking/${orderId}/simulate/start`).then((response) => response.data),
     stopDemo: (orderId) => post(`/tracking/${orderId}/simulate/stop`).then((response) => response.data),
   },
-  prices: () => get("/prices").then((response) => response.data),
+  prices,
+  updatePrices: prices.update,
   health: () => request("GET", "/health", undefined, { auth: false }),
 };
 
