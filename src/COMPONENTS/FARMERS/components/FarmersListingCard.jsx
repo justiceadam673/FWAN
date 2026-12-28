@@ -14,7 +14,7 @@ const FarmersListingCard = ({ listing, onRemove }) => {
 
   return (
     <article className='flex items-center gap-4 p-4 sm:gap-6 sm:p-5'>
-      <ProducePhoto src={listing.image} className='h-20 w-20 sm:h-24 sm:w-24' />
+      <ProducePhoto src={listing.image} name={listing.prod} className='h-20 w-20 sm:h-24 sm:w-24' />
 
       <div className='grid min-w-0 flex-1 gap-x-6 gap-y-1 sm:grid-cols-[1.4fr_1fr_1fr] sm:items-center'>
         <div className='min-w-0'>

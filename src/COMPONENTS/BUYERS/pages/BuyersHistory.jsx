@@ -97,7 +97,7 @@ const BuyersHistory = () => {
       {/* Header Toolbar */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-[28px] leading-tight font-bold md:text-4xl">Order history</h1>
+          <h1 className="text-[26px] leading-tight font-extrabold md:text-[40px]">Order history</h1>
           <p className="mt-1 text-base text-gray-600">
             Everything you’ve paid for, and where it is now.
           </p>
@@ -147,7 +147,7 @@ const BuyersHistory = () => {
         className="w-full"
       >
         {filteredOffers.length === 0 ? (
-          <div className="text-center py-16 bg-white rounded-3xl border border-gray-100 shadow-sm">
+          <div className="text-center py-16 bg-white rounded-3xl shadow-sm">
             <Icon icon="lucide:package-open" className="mx-auto w-12 h-12 text-gray-300 mb-3" />
             <h3 className="text-gray-800 font-semibold text-base">No paid orders to show</h3>
             <p className="text-gray-400 text-xs mt-1">
@@ -167,7 +167,7 @@ const BuyersHistory = () => {
                     variants={itemVariants}
                     layout
                     
-                    className="bg-white rounded-3xl p-5 border border-gray-100 shadow-sm flex flex-col justify-between gap-4"
+                    className="bg-white rounded-3xl p-5 shadow-sm flex flex-col justify-between gap-4"
                   >
                     {/* Header */}
                     <div className="flex justify-between items-start gap-2">
@@ -206,7 +206,7 @@ const BuyersHistory = () => {
                       whileHover={{ scale: 1.02 }}
                       whileTap={{ scale: 0.97 }}
                       onClick={() => navigate(`/buyerstracking/${offer.id}`)}
-                      className="w-full flex items-center justify-center gap-2 bg-brand hover:bg-brand-dark text-white font-semibold text-sm py-3 rounded-2xl transition-all"
+                      className="w-full flex items-center justify-center gap-2 bg-brand hover:bg-brand-dark text-white font-semibold text-sm py-3 rounded-full transition-all"
                     >
                       <Icon icon="mdi:package-variant-closed" width={18} height={18} />
                       <span>Track Order</span>
@@ -217,7 +217,7 @@ const BuyersHistory = () => {
             </div>
 
             {/* Desktop View (Table) */}
-            <div className="hidden lg:block bg-white rounded-3xl border border-gray-100 shadow-sm overflow-hidden">
+            <div className="hidden lg:block bg-white rounded-3xl shadow-sm overflow-hidden">
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-sm">
                   <thead className="bg-slate-50 text-gray-500 font-semibold border-b border-gray-100 text-xs">
@@ -237,7 +237,7 @@ const BuyersHistory = () => {
                         <motion.tr
                           key={offer.id}
                           variants={itemVariants}
-                          whileHover={{ backgroundColor: "#f6f8f3" }}
+                          whileHover={{ backgroundColor: "#f8f5f9" }}
                           className="transition-colors"
                         >
                           <td className="p-4 pl-6">
@@ -269,7 +269,7 @@ const BuyersHistory = () => {
                               whileHover={{ scale: 1.03 }}
                               whileTap={{ scale: 0.96 }}
                               onClick={() => navigate(`/buyerstracking/${offer.id}`)}
-                              className="flex items-center gap-1.5 bg-brand hover:bg-brand-dark text-white font-semibold text-sm px-3.5 py-2 rounded-xl transition-all"
+                              className="flex items-center gap-1.5 bg-brand hover:bg-brand-dark text-white font-semibold text-sm px-3.5 py-2 rounded-full transition-all"
                             >
                               <Icon icon="lucide:truck" width={15} height={15} />
                               <span>Track</span>

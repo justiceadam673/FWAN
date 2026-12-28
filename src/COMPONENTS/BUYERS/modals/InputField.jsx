@@ -34,7 +34,7 @@ const InputField = ({
           whileTap={{ scale: 0.95 }}
           onClick={toggleEdit}
           type="button"
-          className={`flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-xl transition-all ${
+          className={`flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full transition-all ${
             isEditing
               ? "bg-brand text-white"
               : "bg-slate-100 text-gray-600 hover:text-brand hover:bg-emerald-50"

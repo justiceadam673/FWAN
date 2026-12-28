@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
+import { AnimatePresence, motion } from "framer-motion";
 import { toast } from "react-toastify";
 import ListingCard, { ListingSkeleton } from "./ListingCard";
 import ListingModal from "../../BUYERS/modals/AddListingModal";
@@ -34,7 +35,7 @@ const ListingResults = ({ items, loading, error, wakingUp, onRetry, skeletons = 
   if (loading) {
     return (
       <div role='status'>
-        <p className='mb-5 text-center text-sm text-gray-600'>
+        <p className='mb-5 text-center font-medium text-gray-600'>
           {wakingUp ? "Opening the market. This can take up to a minute." : "Loading produce…"}
         </p>
         <div className={gridClass}>
@@ -46,9 +47,9 @@ const ListingResults = ({ items, loading, error, wakingUp, onRetry, skeletons = 
 
   if (error && !items.length) {
     return (
-      <div role='alert' className='rounded-[20px] border border-gray-200 bg-white px-6 py-14 text-center'>
-        <p className='font-semibold text-lg text-ink'>We couldn’t load the listings</p>
-        <p className='mt-1 text-sm text-gray-600'>Check your connection, then try again.</p>
+      <div role='alert' className='rounded-3xl bg-pink px-6 py-14 text-center'>
+        <p className='font-display text-xl font-bold tracking-tight'>We couldn’t load the listings</p>
+        <p className='mt-2 text-lg'>Check your connection, then try again.</p>
         <button
           type='button'
           onClick={onRetry}
@@ -64,9 +65,21 @@ const ListingResults = ({ items, loading, error, wakingUp, onRetry, skeletons = 
     <>
       {items.length ? (
         <div className={gridClass}>
-          {items.map((listing) => (
-            <ListingCard key={listing.id} listing={listing} onView={setViewing} onOffer={startOffer} />
-          ))}
+          <AnimatePresence mode='popLayout'>
+            {items.map((listing, index) => (
+              <motion.div
+                key={listing.id}
+                layout='position'
+                initial={{ opacity: 0, y: 60 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.8, transition: { duration: 0.2 } }}
+                viewport={{ once: true }}
+                transition={{ type: "spring", stiffness: 170, damping: 21, delay: (index % 3) * 0.07, layout: { type: "spring", stiffness: 260, damping: 28 } }}
+              >
+                <ListingCard listing={listing} onView={setViewing} onOffer={startOffer} />
+              </motion.div>
+            ))}
+          </AnimatePresence>
         </div>
       ) : (
         empty

@@ -118,7 +118,7 @@ const BuyersTracking = () => {
         className="flex flex-col sm:flex-row sm:items-center justify-between gap-4"
       >
         <div>
-          <h1 className="text-[28px] leading-tight font-bold md:text-4xl">Track your delivery</h1>
+          <h1 className="text-[26px] leading-tight font-extrabold md:text-[40px]">Track your delivery</h1>
           <p className="mt-1 text-base text-gray-600">
             See where your order is right now.
           </p>
@@ -138,7 +138,7 @@ const BuyersTracking = () => {
       {error && <p role="alert" className="text-red-700">{error}</p>}
 
       {!trip && (
-        <div className="rounded-3xl border border-gray-200 bg-white px-6 py-16 text-center">
+        <div className="rounded-3xl bg-white px-6 py-16 text-center">
           <Icon icon="lucide:truck" width={44} height={44} className="mx-auto text-brand" />
           <p className="mt-4 text-lg font-semibold">Nothing is on the road yet</p>
           <p className="mt-1 text-gray-600">Your order shows here once the farmer sends it.</p>
@@ -150,7 +150,7 @@ const BuyersTracking = () => {
       {/* Map & Live Progress Card */}
       <motion.div
         variants={itemVariants}
-        className="bg-white p-6 rounded-3xl border border-gray-100 shadow-sm space-y-6"
+        className="bg-white p-6 rounded-3xl shadow-sm space-y-6"
       >
         <div className="flex justify-between items-center">
           <h2 className="text-base font-bold text-gray-900 flex items-center gap-2">
@@ -245,7 +245,7 @@ const BuyersTracking = () => {
       {/* On this delivery Section */}
       <motion.div
         variants={itemVariants}
-        className="bg-white p-6 rounded-3xl border border-gray-100 shadow-sm space-y-4"
+        className="bg-white p-6 rounded-3xl shadow-sm space-y-4"
       >
         <div className="flex items-center justify-between">
           <div>

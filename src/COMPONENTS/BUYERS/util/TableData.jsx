@@ -69,7 +69,7 @@ const TableData = ({ product, data = [], filterStatus }) => {
         variants={containerVariants}
         initial="hidden"
         animate="visible"
-        className="hidden xl:block bg-white rounded-3xl border border-gray-100 shadow-sm overflow-hidden"
+        className="hidden xl:block bg-white rounded-3xl shadow-sm overflow-hidden"
       >
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
@@ -103,7 +103,7 @@ const TableData = ({ product, data = [], filterStatus }) => {
                     <motion.tr
                       key={item.id}
                       variants={itemVariants}
-                      whileHover={{ backgroundColor: "#f6f8f3" }}
+                      whileHover={{ backgroundColor: "#f8f5f9" }}
                       className="transition-colors"
                     >
                       <td className="py-4 px-6 pl-8 font-bold text-gray-900">{item.farmer}</td>
@@ -141,7 +141,7 @@ const TableData = ({ product, data = [], filterStatus }) => {
                               whileHover={{ scale: 1.03 }}
                               whileTap={{ scale: 0.96 }}
                               onClick={() => handleStatusChange(item.id, "Accepted")}
-                              className="border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-brand px-3 py-2 rounded-xl text-sm font-semibold flex items-center gap-1.5 transition-all"
+                              className="border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-brand px-3 py-2 rounded-full text-sm font-semibold flex items-center gap-1.5 transition-all"
                             >
                               <Icon icon="fluent-mdl2:accept" width={14} height={14} />
                               <span>Accept</span>
@@ -151,7 +151,7 @@ const TableData = ({ product, data = [], filterStatus }) => {
                               whileHover={{ scale: 1.03 }}
                               whileTap={{ scale: 0.96 }}
                               onClick={() => handleStatusChange(item.id, "Rejected")}
-                              className="border border-red-200 bg-red-50 hover:bg-red-100 text-red-600 px-3 py-2 rounded-xl text-sm font-semibold flex items-center gap-1.5 transition-all"
+                              className="border border-red-200 bg-red-50 hover:bg-red-100 text-red-600 px-3 py-2 rounded-full text-sm font-semibold flex items-center gap-1.5 transition-all"
                             >
                               <Icon icon="iconamoon:trash" width={14} height={14} />
                               <span>Reject</span>
@@ -176,7 +176,7 @@ const TableData = ({ product, data = [], filterStatus }) => {
         className="xl:hidden grid grid-cols-1 sm:grid-cols-2 gap-4"
       >
         {filteredData.length === 0 ? (
-          <div className="col-span-full py-12 text-center bg-white rounded-3xl border border-gray-100 text-gray-400 text-xs">
+          <div className="col-span-full py-12 text-center bg-white rounded-3xl text-gray-400 text-xs">
             No offers found matching this filter.
           </div>
         ) : (
@@ -190,7 +190,7 @@ const TableData = ({ product, data = [], filterStatus }) => {
               <motion.div
                 key={item.id}
                 variants={itemVariants}
-                className="bg-white p-5 rounded-3xl border border-gray-100 shadow-sm flex flex-col justify-between gap-4"
+                className="bg-white p-5 rounded-3xl shadow-sm flex flex-col justify-between gap-4"
               >
                 <div className="flex justify-between items-start">
                   <div>

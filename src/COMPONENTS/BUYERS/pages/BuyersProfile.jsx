@@ -268,7 +268,7 @@ const BuyersProfile = () => {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 "
+            className="fixed inset-0 z-50 flex items-center justify-center bg-deep/70 "
           >
             <div className="bg-white p-6 rounded-3xl max-w-sm w-full text-center shadow-2xl border border-gray-100">
               <Icon
@@ -282,7 +282,7 @@ const BuyersProfile = () => {
         )}
       </AnimatePresence>
 
-      <div className="bg-white rounded-3xl border border-gray-100 shadow-sm overflow-hidden">
+      <div className="bg-white rounded-3xl shadow-sm overflow-hidden">
         <div className="lg:flex">
           
           {/* Left Avatar Sidebar */}
@@ -311,7 +311,7 @@ const BuyersProfile = () => {
                   whileTap={{ scale: 0.98 }}
                   onClick={() => setShowImageOptions(!showImageOptions)}
                   disabled={isUploading}
-                  className="w-full bg-brand hover:bg-brand-dark text-white font-semibold text-sm py-3 px-4 rounded-2xl flex items-center justify-center gap-2 transition-all"
+                  className="w-full bg-brand hover:bg-brand-dark text-white font-semibold text-sm py-3 px-4 rounded-full flex items-center justify-center gap-2 transition-all"
                 >
                   <Icon icon="lucide:camera" width={18} height={18} />
                   <span>{formData.photoURL ? "Change Photo" : "Upload Photo"}</span>
@@ -402,7 +402,7 @@ const BuyersProfile = () => {
                 whileTap={{ scale: hasChanges && !isUploading ? 0.98 : 1 }}
                 onClick={handleSaveClick}
                 disabled={!hasChanges || isUploading}
-                className={`px-8 py-3.5 rounded-2xl font-semibold text-xs transition-all shadow-md ${
+                className={`px-8 py-3.5 rounded-full font-semibold text-xs transition-all shadow-md ${
                   hasChanges && !isUploading
                     ? "bg-brand hover:bg-brand-dark text-white"
                     : "bg-gray-100 text-gray-400 cursor-not-allowed shadow-none"
@@ -444,7 +444,7 @@ const BuyersProfile = () => {
                   whileHover={{ scale: 1.02 }}
                   whileTap={{ scale: 0.98 }}
                   onClick={capturePhoto}
-                  className="w-1/2 bg-brand hover:bg-brand-dark text-white font-semibold text-sm py-3 rounded-2xl flex items-center justify-center gap-2"
+                  className="w-1/2 bg-brand hover:bg-brand-dark text-white font-semibold text-sm py-3 rounded-full flex items-center justify-center gap-2"
                 >
                   <Icon icon="lucide:camera" width={16} height={16} />
                   <span>Capture</span>

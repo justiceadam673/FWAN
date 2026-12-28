@@ -1,7 +1,6 @@
 import { useLocation, useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import SignInForm from "../components/SignInForm";
-import photo from "../../../assets/img/signupimg.webp";
 import { useAuth } from "../../../context/HybridAuthContext";
 import { api } from "../../../services/dataService";
 
@@ -18,7 +17,7 @@ const FarmerSignIn = () => {
 
   return (
     <SignInForm
-      image={photo}
+      role='farmer'
       message='Your harvest, in front of more buyers'
       title='Farmer sign in'
       subtitle='Sign in to manage your listings and offers.'

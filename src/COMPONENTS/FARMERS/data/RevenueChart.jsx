@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Icon } from "@iconify/react";
 import { api } from "../../../services/dataService";
 
@@ -38,6 +38,7 @@ const RevenueChart = ({ farmerId }) => {
   if (error) return <p role='alert' className='mt-4 text-red-700'>{error}</p>;
 
   const data = monthOrder.map((month) => ({ month: shortMonth(month), amount: totals[month] || 0 }));
+  const best = Math.max(...data.map((item) => item.amount));
   if (!data.some((item) => item.amount > 0)) {
     return (
       <div className='flex min-h-64 flex-col items-center justify-center text-center'>
@@ -53,11 +54,13 @@ const RevenueChart = ({ farmerId }) => {
     <div className='mt-6 h-72'>
       <ResponsiveContainer width='100%' height='100%'>
         <BarChart data={data} margin={{ top: 4, right: 0, bottom: 0, left: 0 }}>
-          <CartesianGrid vertical={false} stroke='#e8ede3' />
-          <XAxis dataKey='month' tickLine={false} axisLine={false} tick={{ fill: "#4a574a", fontSize: 13 }} />
-          <YAxis tickFormatter={compactNaira} tickLine={false} axisLine={false} width={56} tick={{ fill: "#4a574a", fontSize: 13 }} />
-          <Tooltip cursor={{ fill: "#e9f2e4" }} formatter={(value) => [naira(value), "Earned"]} />
-          <Bar dataKey='amount' fill='#3d8236' radius={[6, 6, 0, 0]} maxBarSize={36} />
+          <CartesianGrid vertical={false} stroke='#efe9f1' />
+          <XAxis dataKey='month' tickLine={false} axisLine={false} tick={{ fill: "#57475d", fontSize: 13 }} />
+          <YAxis tickFormatter={compactNaira} tickLine={false} axisLine={false} width={56} tick={{ fill: "#57475d", fontSize: 13 }} />
+          <Tooltip cursor={{ fill: "#f1e8f4" }} formatter={(value) => [naira(value), "Earned"]} />
+          <Bar dataKey='amount' radius={[12, 12, 4, 4]} maxBarSize={44} animationDuration={1100}>
+            {data.map((item) => <Cell key={item.month} fill={item.amount === best ? "#ff5a36" : "#5b1f6d"} />)}
+          </Bar>
         </BarChart>
       </ResponsiveContainer>
     </div>

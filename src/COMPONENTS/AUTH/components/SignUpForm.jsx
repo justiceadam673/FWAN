@@ -5,7 +5,7 @@ import AuthLayout from "./AuthLayout";
 import { PasswordField, SubmitButton, TextField } from "./AuthFields";
 import { useAuth } from "../../../context/HybridAuthContext";
 
-const SignUpForm = ({ role, image, message, title, subtitle, signInPath, homePath }) => {
+const SignUpForm = ({ role, message, title, subtitle, signInPath, homePath }) => {
   const [form, setForm] = useState({ name: "", email: "", phone: "", password: "", confirmPassword: "" });
   const [loading, setLoading] = useState(false);
   const { signUp } = useAuth();
@@ -38,7 +38,7 @@ const SignUpForm = ({ role, image, message, title, subtitle, signInPath, homePat
 
   return (
     <AuthLayout
-      image={image}
+      role={role}
       message={message}
       title={title}
       subtitle={subtitle}

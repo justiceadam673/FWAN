@@ -5,7 +5,7 @@ import AuthLayout from "./AuthLayout";
 import { PasswordField, SubmitButton, TextField } from "./AuthFields";
 
 /** Sign-in page body. `onSignIn(email, password)` and `onReset(email)` do the work. */
-const SignInForm = ({ image, message, title, subtitle, signUpPath, signUpText, onSignIn, onReset }) => {
+const SignInForm = ({ role, message, title, subtitle, signUpPath, signUpText, onSignIn, onReset }) => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
@@ -43,14 +43,14 @@ const SignInForm = ({ image, message, title, subtitle, signUpPath, signUpText, o
 
   return (
     <AuthLayout
-      image={image}
+      role={role}
       message={message}
       title={title}
       subtitle={subtitle}
       footer={signUpPath && (
         <>
           New to Fwan?{" "}
-          <Link to={signUpPath} className='font-semibold text-brand-dark underline underline-offset-4'>{signUpText}</Link>
+          <Link to={signUpPath} className='font-semibold text-brand underline underline-offset-4'>{signUpText}</Link>
         </>
       )}
     >
@@ -85,7 +85,7 @@ const SignInForm = ({ image, message, title, subtitle, signUpPath, signUpText, o
       </form>
 
       {resetOpen && (
-        <div className='fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4'>
+        <div className='fixed inset-0 z-50 flex items-center justify-center bg-deep/70 p-4'>
           <div role='dialog' aria-modal='true' aria-labelledby='reset-title' className='w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl sm:p-8'>
             <h2 id='reset-title' className='text-2xl font-bold'>Reset your password?</h2>
             <p className='mt-3 text-gray-700'>

@@ -57,7 +57,7 @@ const BuyersCartTable = ({
           whileHover={{ scale: 1.02 }}
           whileTap={{ scale: 0.96 }}
           onClick={() => navigate(`/buyerstracking/${docId}`)}
-          className="flex items-center gap-1.5 bg-brand hover:bg-brand-dark text-white font-semibold text-xs px-3.5 py-2 rounded-xl transition-colors"
+          className="flex items-center gap-1.5 bg-brand hover:bg-brand-dark text-white font-semibold text-xs px-3.5 py-2 rounded-full transition-colors"
         >
           <Icon icon="lucide:truck" width={15} height={15} />
           <span>Track delivery</span>
@@ -71,7 +71,7 @@ const BuyersCartTable = ({
           whileHover={{ scale: 1.02 }}
           whileTap={{ scale: 0.96 }}
           onClick={onCompletePayment}
-          className="flex items-center gap-1.5 bg-brand hover:bg-brand-dark text-white font-semibold text-sm px-3.5 py-2 rounded-xl transition-colors"
+          className="flex items-center gap-1.5 bg-brand hover:bg-brand-dark text-white font-semibold text-sm px-3.5 py-2 rounded-full transition-colors"
         >
           <Icon icon="lucide:credit-card" width={15} height={15} />
           <span>Pay now</span>
@@ -85,7 +85,7 @@ const BuyersCartTable = ({
           whileHover={{ scale: 1.02 }}
           whileTap={{ scale: 0.96 }}
           onClick={() => navigate(`/buyersoverview`)}
-          className="flex items-center gap-1.5 border border-gray-200 hover:border-gray-300 bg-white hover:bg-gray-50 text-gray-700 font-semibold text-sm px-3.5 py-2 rounded-xl transition-colors"
+          className="flex items-center gap-1.5 border border-gray-200 hover:border-gray-300 bg-white hover:bg-gray-50 text-gray-700 font-semibold text-sm px-3.5 py-2 rounded-full transition-colors"
         >
           <Icon icon="lucide:eye" width={15} height={15} />
           <span>Browse the market</span>
@@ -106,17 +106,17 @@ const BuyersCartTable = ({
     return (
       <div className={`mt-2 flex flex-wrap gap-2 ${isMobile ? "justify-end" : ""}`}>
         {(status === "Countered" || status === "Counter-offered" || offer.counterOfferPrice) && (
-          <button type="button" onClick={() => onAcceptCounter?.(offer)} className="rounded-lg border border-emerald-200 min-h-10 px-3 text-sm font-medium text-emerald-700">
+          <button type="button" onClick={() => onAcceptCounter?.(offer)} className="rounded-full border border-emerald-200 min-h-10 px-3 text-sm font-medium text-emerald-700">
             Accept counter
           </button>
         )}
         {["Pending", "Accepted", "Countered", "Counter-offered"].includes(status) && (
-          <button type="button" onClick={() => onCancelOffer?.(offer)} className="rounded-lg border border-gray-200 min-h-10 px-3 text-sm font-medium text-gray-600">
+          <button type="button" onClick={() => onCancelOffer?.(offer)} className="rounded-full border border-gray-200 min-h-10 px-3 text-sm font-medium text-gray-600">
             Cancel
           </button>
         )}
         {offer.deliveryStatus === "Delivered" && (
-          <button type="button" onClick={() => onConfirmReceipt?.(offer)} className="rounded-lg border border-brand min-h-10 px-3 text-sm font-medium text-brand-dark">
+          <button type="button" onClick={() => onConfirmReceipt?.(offer)} className="rounded-full border border-brand min-h-10 px-3 text-sm font-medium text-brand-dark">
             Confirm receipt
           </button>
         )}
@@ -130,7 +130,7 @@ const BuyersCartTable = ({
     return (
       <motion.div
         
-        className="rounded-3xl bg-white p-5 border border-gray-100 shadow-sm hover:shadow-md transition-all"
+        className="rounded-3xl bg-white p-5 shadow-sm hover:shadow-md transition-all"
       >
         <div className="flex justify-between items-start gap-2 mb-3">
           <div>
@@ -141,7 +141,7 @@ const BuyersCartTable = ({
         </div>
 
         <div className="flex gap-4 my-3 items-center bg-slate-50 p-3 rounded-2xl">
-          <ProducePhoto src={image} className="h-16 w-16" />
+          <ProducePhoto src={image} name={product} className="h-16 w-16" />
 
           <div className="flex-1 text-sm space-y-1">
             <div className="flex justify-between text-gray-600">
@@ -176,12 +176,12 @@ const BuyersCartTable = ({
   // Desktop Table Row
   return (
     <motion.tr
-      whileHover={{ backgroundColor: "#f6f8f3" }}
+      whileHover={{ backgroundColor: "#f8f5f9" }}
       className="transition-colors border-b border-gray-100"
     >
       <td className="p-4 pl-6 font-medium text-xs text-gray-400">#{String(id).slice(0, 5).toUpperCase()}</td>
       <td className="p-4">
-        <ProducePhoto src={image} className="h-14 w-14" />
+        <ProducePhoto src={image} name={product} className="h-14 w-14" />
       </td>
       <td className="p-4 font-bold text-gray-900 text-sm">{product}</td>
       <td className="p-4 text-xs font-semibold text-gray-700">{quantity} {offer.unit || ""}</td>

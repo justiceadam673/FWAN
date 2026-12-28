@@ -5,7 +5,7 @@ import { api } from "../../../services/dataService";
 import { motion, AnimatePresence } from "framer-motion";
 import toast from "react-hot-toast";
 import ProducePhoto from "../../GENERAL-UTILITY/ProducePhoto";
-import { formatPrice, listingPhoto, listingUnit } from "../../../services/listingView";
+import { formatPrice, listingUnit } from "../../../services/listingView";
 
 const MakeOffer = ({ product, onOff }) => {
   const [quantity, setQuantity] = useState("");
@@ -72,7 +72,7 @@ const MakeOffer = ({ product, onOff }) => {
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-50 flex items-start sm:items-center justify-center p-4 bg-black/60  overflow-y-auto">
+      <div className="fixed inset-0 z-50 flex items-start sm:items-center justify-center p-4 bg-deep/70 overflow-y-auto">
         
         {/* Backdrop overlay click handler */}
         <motion.div
@@ -85,9 +85,9 @@ const MakeOffer = ({ product, onOff }) => {
 
         {/* Modal Window Container */}
         <motion.div
-          initial={{ opacity: 0, scale: 0.9, y: 20 }}
+          initial={{ opacity: 0, scale: 0.9, y: 60 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.9, y: 20 }}
+          exit={{ opacity: 0, scale: 0.9, y: 60 }}
           transition={{ type: "spring", stiffness: 300, damping: 25 }}
           className="bg-white rounded-3xl p-6 md:p-8 max-w-lg w-full border border-gray-100 shadow-2xl relative z-10 space-y-6 my-8"
         >
@@ -95,14 +95,14 @@ const MakeOffer = ({ product, onOff }) => {
           <div className="flex items-center justify-between border-b border-gray-100 pb-4">
             <div>
               <h2 className="text-2xl font-bold">Make an offer</h2>
-              <p className="text-xs text-gray-400 mt-0.5">
+              <p className="text-sm text-gray-600 mt-1">
                 Send a direct purchase offer to the farmer.
               </p>
             </div>
             <button
               type="button"
               onClick={onOff}
-              className="p-2 rounded-xl bg-slate-50 text-gray-400 hover:text-gray-700 hover:bg-slate-100 transition-colors"
+              className="flex h-11 w-11 items-center justify-center rounded-full bg-canvas transition duration-300 hover:rotate-90 hover:bg-zest"
             >
               <Icon icon="carbon:close" width={20} height={20} />
             </button>
@@ -110,13 +110,13 @@ const MakeOffer = ({ product, onOff }) => {
 
           {/* Target Product Summary Card */}
           {product && (
-            <div className="flex items-center gap-3 bg-slate-50 p-3.5 rounded-2xl border border-gray-100">
-              <ProducePhoto src={listingPhoto(product).src} className="h-14 w-14" />
+            <div className="flex items-center gap-3 bg-canvas p-3 rounded-2xl">
+              <ProducePhoto src={product.image} name={product.prod} className="h-18 w-18" />
               <div className="flex-1 min-w-0">
-                <h4 className="font-bold text-gray-900 text-sm truncate">
+                <h4 className="font-bold text-lg truncate">
                   {product.prod || product.title || "Selected Produce"}
                 </h4>
-                <p className="text-xs text-brand font-semibold mt-0.5">
+                <p className="text-base font-semibold">
                   {formatPrice(productPrice)}{productPrice > 0 && <span className="text-gray-600 font-normal"> per {unit}</span>}
                 </p>
               </div>
@@ -232,7 +232,7 @@ const MakeOffer = ({ product, onOff }) => {
                 whileTap={{ scale: 0.98 }}
                 type="submit"
                 disabled={isSubmitting}
-                className={`px-6 py-2.5 rounded-2xl text-white text-xs font-semibold flex items-center justify-center gap-2 transition-all ${
+                className={`px-6 py-2.5 rounded-full text-white text-xs font-semibold flex items-center justify-center gap-2 transition-all ${
                   isSubmitting ? "bg-gray-400 cursor-not-allowed" : "bg-brand hover:bg-brand-dark"
                 }`}
               >

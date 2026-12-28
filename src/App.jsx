@@ -5,6 +5,7 @@ import {
   Route,
   createRoutesFromElements,
 } from "react-router-dom";
+import { MotionConfig } from "framer-motion";
 import { Toaster } from "react-hot-toast";
 import { ToastContainer } from "react-toastify";
 import RootLayout from "./layouts/RootLayout";
@@ -210,11 +211,11 @@ const router = createBrowserRouter(
 
 function App() {
   return (
-    <>
+    <MotionConfig reducedMotion="user">
       <RouterProvider router={router} />
       <ToastContainer position='top-right' autoClose={3000} />
       <Toaster position='top-right' />
-    </>
+    </MotionConfig>
   );
 }
 

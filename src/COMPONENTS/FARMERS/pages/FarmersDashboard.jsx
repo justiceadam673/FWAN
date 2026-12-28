@@ -50,7 +50,7 @@ const FarmersDashboard = () => {
   return (
     <div className="space-y-8">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-[28px] font-bold leading-tight md:text-4xl">Your farm today</h1>
+        <h1 className="text-[26px] font-extrabold leading-tight md:text-[40px]">Your farm today</h1>
         <Link to="/farmerslisting" className="btn-primary">
           <Icon icon="lucide:plus" width={20} height={20} />
           List produce
@@ -58,14 +58,14 @@ const FarmersDashboard = () => {
       </div>
 
       <section aria-label="Your sales at a glance" className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
-        <StatCard label="Listings" value={listingsCount} icon="lucide:leaf" />
-        <StatCard label="Offers to answer" value={currentOffers} icon="mdi:handshake" />
-        <StatCard label="Waiting for payment" value={pendingPayment} icon="lucide:credit-card" />
-        <StatCard label="Earned" value={`₦${revenue.toLocaleString("en-NG")}`} icon="mdi:wallet-outline" highlight />
+        <StatCard label="Listings" value={listingsCount} icon="lucide:leaf" tone="zest" order={0} />
+        <StatCard label="Offers to answer" value={currentOffers} icon="mdi:handshake" tone="pink" order={1} />
+        <StatCard label="Waiting for payment" value={pendingPayment} icon="lucide:credit-card" tone="sun" order={2} />
+        <StatCard label="Earned" value={revenue} prefix="₦" icon="mdi:wallet-outline" tone="deep" order={3} />
       </section>
 
-      <section className="rounded-3xl border border-gray-200 bg-white p-5 md:p-8">
-        <h2 className="text-2xl font-bold">Earnings by month</h2>
+      <section className="rounded-3xl bg-white p-5 md:p-8">
+        <h2 className="text-xl font-bold md:text-2xl">Earnings by month</h2>
         <RevenueChart farmerId={currentUser?.uid} />
       </section>
     </div>

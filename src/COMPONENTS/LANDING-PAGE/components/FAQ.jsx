@@ -1,5 +1,8 @@
+import { useId, useState } from "react";
 import { Link } from "react-router-dom";
+import { motion } from "framer-motion";
 import { Icon } from "@iconify/react";
+import { Reveal, RevealText } from "../../MOTION/Reveal";
 import { contact } from "../../../services/contact";
 
 const faqs = [
@@ -35,32 +38,64 @@ const faqs = [
   },
 ];
 
-const FAQ = () => (
-  <section id='faq' className='scroll-mt-20 bg-canvas py-14 lg:py-24'>
-    <div className='shell grid gap-8 lg:grid-cols-[2fr_3fr] lg:gap-16'>
-      <div>
-        <h2 className='text-[30px] font-bold leading-tight lg:text-[40px]'>Questions people ask us</h2>
-        <p className='mt-4 leading-relaxed text-gray-600'>
-          Can’t find your answer? Call us on{" "}
-          <a href={contact.phoneHref} className='whitespace-nowrap font-semibold text-brand-dark underline underline-offset-4'>{contact.phone}</a>
-          {" "}or see{" "}
-          <Link to='/contactus' className='font-semibold text-brand-dark underline underline-offset-4'>other ways to reach us</Link>.
-        </p>
-      </div>
-
-      <div className='divide-y divide-gray-200 border-y border-gray-200'>
-        {faqs.map(({ question, answer }) => (
-          <details key={question} name='faq' className='group'>
-            <summary className='flex min-h-16 cursor-pointer list-none items-center justify-between gap-4 py-4 text-[17px] font-semibold group-open:text-brand-dark lg:text-lg [&::-webkit-details-marker]:hidden'>
-              {question}
-              <Icon icon='lucide:chevron-down' width={24} height={24} className='shrink-0 text-brand transition-transform group-open:rotate-180' />
-            </summary>
-            <p className='max-w-[65ch] pb-6 leading-relaxed text-gray-600'>{answer}</p>
-          </details>
-        ))}
-      </div>
+const Question = ({ question, answer, open, onToggle }) => {
+  const id = useId();
+  return (
+    <div className={`rounded-3xl transition-colors duration-300 ${open ? "bg-zest" : "bg-white hover:bg-pink"}`}>
+      <h3>
+        <button
+          type='button'
+          aria-expanded={open}
+          aria-controls={id}
+          onClick={onToggle}
+          className='flex min-h-18 w-full items-center justify-between gap-4 rounded-3xl px-5 py-4 text-left text-lg font-semibold lg:px-7 lg:text-xl'
+        >
+          {question}
+          <motion.span animate={{ rotate: open ? 135 : 0 }} transition={{ type: "spring", stiffness: 260, damping: 18 }} className='flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-deep text-white'>
+            <Icon icon='lucide:plus' width={22} height={22} />
+          </motion.span>
+        </button>
+      </h3>
+      <motion.div
+        id={id}
+        inert={!open}
+        initial={false}
+        animate={{ height: open ? "auto" : 0, opacity: open ? 1 : 0 }}
+        transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+        className='overflow-hidden'
+      >
+        <p className='max-w-[62ch] px-5 pb-6 text-lg leading-snug lg:px-7'>{answer}</p>
+      </motion.div>
     </div>
-  </section>
-);
+  );
+};
+
+const FAQ = () => {
+  const [open, setOpen] = useState(0);
+  return (
+    <section id='faq' className='scroll-mt-20 bg-canvas py-16 lg:py-28'>
+      <div className='shell grid gap-8 lg:grid-cols-[2fr_3fr] lg:gap-16'>
+        <div className='lg:sticky lg:top-32 lg:self-start'>
+          <RevealText text='Questions people ask us' className='text-[34px] font-extrabold leading-[1.05] lg:text-[52px]' />
+          <Reveal delay={0.15}>
+            <p className='mt-5 text-lg leading-snug text-gray-700'>
+              Can’t find your answer? Call us on{" "}
+              <a href={contact.phoneHref} className='whitespace-nowrap font-semibold text-brand underline underline-offset-4'>{contact.phone}</a>
+              {" "}or see{" "}
+              <Link to='/contactus' className='font-semibold text-brand underline underline-offset-4'>other ways to reach us</Link>.
+            </p>
+          </Reveal>
+        </div>
+        <div className='space-y-3'>
+          {faqs.map((faq, index) => (
+            <Reveal key={faq.question} delay={index * 0.06} y={30}>
+              <Question {...faq} open={open === index} onToggle={() => setOpen(open === index ? -1 : index)} />
+            </Reveal>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+};
 
 export default FAQ;

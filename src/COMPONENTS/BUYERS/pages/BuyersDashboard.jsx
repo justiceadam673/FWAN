@@ -48,14 +48,14 @@ const BuyersDashboard = () => {
   return (
     <div className="space-y-10">
       <section aria-label="Your orders at a glance" className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
-        <StatCard label="Offers made" value={totalOffers} icon="mdi:handshake" />
-        <StatCard label="Waiting for payment" value={pendingPayment} icon="lucide:credit-card" />
-        <StatCard label="On the way" value={pendingDeliveries} icon="lucide:truck" />
-        <StatCard label="Total spent" value={`₦${totalAmountSpent.toLocaleString("en-NG")}`} icon="mdi:wallet-outline" highlight />
+        <StatCard label="Offers made" value={totalOffers} icon="mdi:handshake" tone="pink" order={0} />
+        <StatCard label="Waiting for payment" value={pendingPayment} icon="lucide:credit-card" tone="sun" order={1} />
+        <StatCard label="On the way" value={pendingDeliveries} icon="lucide:truck" tone="sky" order={2} />
+        <StatCard label="Total spent" value={totalAmountSpent} prefix="₦" icon="mdi:wallet-outline" tone="deep" order={3} />
       </section>
 
       <section>
-        <h1 className="mb-5 text-[28px] font-bold leading-tight md:text-4xl">What’s on the market</h1>
+        <h1 className="mb-5 text-[26px] font-extrabold leading-tight md:text-[40px]">What’s on the market</h1>
         <ListingFilters browser={browser} />
         <div className="mt-4">
           <ListingBrowserResults browser={browser} />

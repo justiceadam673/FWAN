@@ -1,13 +1,3 @@
-import Tomatoes from "../assets/img/tomatoes.webp";
-import Potatoes from "../assets/img/potatoes.webp";
-import Peppers from "../assets/img/peppers.webp";
-
-const samplePhotos = [
-  [/tomato/i, Tomatoes],
-  [/potato/i, Potatoes],
-  [/bell pepper|yellow pepper|green pepper/i, Peppers],
-];
-
 /** Older accounts have an email address as their name. Never show it. */
 export function farmerName(listing) {
   const name = (listing?.farmer || "").trim();
@@ -40,13 +30,6 @@ export function isSoldOut(listing) {
   return Boolean(listing?.isSoldOut) || listing?.status === "Sold Out" || listing?.remainingQuantity === 0;
 }
 
-/** Uses the farmer's photo, or a sample photo that the page labels as one. */
-export function listingPhoto(listing) {
-  if (listing?.image) return { src: listing.image, isSample: false };
-  const match = samplePhotos.find(([pattern]) => pattern.test(listing?.prod || ""));
-  return { src: match?.[1] || null, isSample: Boolean(match) };
-}
-
 export function filterListings(listings, { search = "", product = "", sort = "newest" } = {}) {
   const query = search.trim().toLowerCase();
   const compare = {
@@ -64,7 +47,7 @@ export function filterListings(listings, { search = "", product = "", sort = "ne
 }
 
 export function featuredListings(listings, count) {
-  const score = (item) => (item.location ? 2 : 0) + (listingPhoto(item).src ? 1 : 0);
+  const score = (item) => (item.location ? 2 : 0) + (item.image ? 1 : 0);
   return listings
     .filter((item) => !isSoldOut(item) && item.price > 0)
     .sort((a, b) => score(b) - score(a) || new Date(b.createdAt || 0) - new Date(a.createdAt || 0))
