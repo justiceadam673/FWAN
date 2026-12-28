@@ -1,14 +1,13 @@
 import {
-  getBackendMode,
-  getCandidateUrls,
-  getBaseUrl,
   refreshBackend,
   reportFailure,
   reportSuccess,
   subscribe as subscribeBackend,
+  waitForBackend,
 } from "./backendManager";
 
 const KEY = "fwan_token";
+const REQUEST_TIMEOUT = 20_000;
 
 export const getToken = () => localStorage.getItem(KEY);
 export const setToken = (token) => (token ? localStorage.setItem(KEY, token) : localStorage.removeItem(KEY));
@@ -26,7 +25,7 @@ async function fetchAt(url, method, path, body, auth) {
   const headers = { "Content-Type": "application/json" };
   if (auth && getToken()) headers.Authorization = `Bearer ${getToken()}`;
   const controller = new AbortController();
-  const timer = window.setTimeout(() => controller.abort(), 6_000);
+  const timer = window.setTimeout(() => controller.abort(), REQUEST_TIMEOUT);
   try {
     const response = await fetch(`${url}/api${path}`, {
       method,
@@ -62,32 +61,21 @@ async function fetchAt(url, method, path, body, auth) {
 }
 
 async function request(method, path, body, { auth = true } = {}) {
-  let urls = getCandidateUrls();
-  if (!urls.length && getBackendMode() !== "firebase") {
-    await refreshBackend();
-    urls = getCandidateUrls();
-  }
-  const activeBaseUrl = getBaseUrl();
-  if (activeBaseUrl && urls.includes(activeBaseUrl)) {
-    urls = [activeBaseUrl, ...urls.filter((url) => url !== activeBaseUrl)];
-  }
-  if (!urls.length) {
+  const url = await waitForBackend();
+  if (!url) {
     throw new ApiError(0, {
       error: { code: "network", message: "Server unavailable, please try again." },
     });
   }
-
-  let lastError;
-  for (const url of urls) {
-    try {
-      return await fetchAt(url, method, path, body, auth);
-    } catch (error) {
-      lastError = error;
-      if (error.status > 0 && error.status < 500) throw error;
-    }
+  try {
+    return await fetchAt(url, method, path, body, auth);
+  } catch (error) {
+    // Only reads are repeated: repeating a write could submit it twice.
+    if (error.status !== 0 || method !== "GET") throw error;
+    const { baseUrl } = await refreshBackend();
+    if (!baseUrl) throw error;
+    return fetchAt(baseUrl, method, path, body, auth);
   }
-  await refreshBackend();
-  throw lastError;
 }
 
 const get = (path) => request("GET", path);
@@ -193,8 +181,11 @@ export const api = {
 export function subscribeLive({ onNotification, onTracking, onOpen } = {}) {
   if (!getToken() || typeof window === "undefined") return () => {};
   let source;
+  let connectedUrl;
   let stopped = false;
   const connect = (baseUrl) => {
+    if (baseUrl === connectedUrl) return;
+    connectedUrl = baseUrl;
     source?.close();
     if (!baseUrl || stopped) return;
     source = new EventSource(`${baseUrl}/api/stream?token=${encodeURIComponent(getToken())}`);
@@ -202,7 +193,6 @@ export function subscribeLive({ onNotification, onTracking, onOpen } = {}) {
     source.addEventListener("notification", (event) => onNotification?.(JSON.parse(event.data)));
     source.addEventListener("tracking", (event) => onTracking?.(JSON.parse(event.data)));
   };
-  connect(getBaseUrl());
   const unsubscribe = subscribeBackend(({ baseUrl }) => connect(baseUrl));
   return () => {
     stopped = true;
@@ -212,27 +202,28 @@ export function subscribeLive({ onNotification, onTracking, onOpen } = {}) {
 }
 
 export async function payForOffer(offer, { onSuccess, onCancel, onError } = {}) {
-  try {
-    const init = await api.payments.initialize(offer.id);
-    const finish = async () => {
-      try {
-        onSuccess?.(await api.payments.verify(init.reference));
-      } catch (error) {
-        onError?.(error);
-      }
-    };
-    if (init.mode === "mock") {
-      if (!window.confirm(`DEMO PAYMENT\n\nPay ₦${Number(init.amount).toLocaleString()} for ${offer.product}?\n(No real money is charged.)`)) return onCancel?.();
-      return onSuccess?.(await api.payments.mockConfirm(init.reference));
+  const init = await api.payments.initialize(offer.id);
+  const finish = async () => {
+    try {
+      onSuccess?.(await api.payments.verify(init.reference));
+    } catch (error) {
+      onError?.(error);
     }
-    if (window.PaystackPop?.prototype?.resumeTransaction) {
-      new window.PaystackPop().resumeTransaction(init.accessCode, { onSuccess: finish, onCancel: () => onCancel?.() });
-    } else if (init.authorizationUrl) {
-      window.location.href = init.authorizationUrl;
-    } else {
-      throw new Error("Paystack script is not loaded. Use https://js.paystack.co/v2/inline.js in index.html");
-    }
-  } catch (error) {
-    throw error;
+  };
+  if (init.mode === "mock") {
+    if (!window.confirm(`DEMO PAYMENT\n\nPay ₦${Number(init.amount).toLocaleString()} for ${offer.product}?\n(No real money is charged.)`)) return onCancel?.();
+    return onSuccess?.(await api.payments.mockConfirm(init.reference));
+  }
+  if (init.accessCode) {
+    const { default: PaystackPop } = await import("@paystack/inline-js");
+    new PaystackPop().resumeTransaction(init.accessCode, {
+      onSuccess: finish,
+      onCancel: () => onCancel?.(),
+      onError: (error) => onError?.(error),
+    });
+  } else if (init.authorizationUrl) {
+    window.location.href = init.authorizationUrl;
+  } else {
+    throw new Error("Payment could not be started. Please try again.");
   }
 }

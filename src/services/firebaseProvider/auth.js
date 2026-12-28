@@ -102,7 +102,9 @@ async function signOutExpressFirebase() {
   if (!auth.currentUser) return;
   try {
     await signOut(auth);
-  } catch {}
+  } catch (error) {
+    console.info("Firebase sign-out was unavailable.", error);
+  }
 }
 
 export async function registerExpressVerification({ email, password }) {

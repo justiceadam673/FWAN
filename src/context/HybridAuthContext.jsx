@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState } from "react";
+import { toast } from "react-toastify";
 import { useAuth as useFirebaseAuth } from "./AuthContext";
-import { api as dataApi, getAuthProvider, getBackendMode, setAuthProvider } from "../services/dataService";
+import { api as dataApi, getAuthProvider, getBackendMode, leaveBackupSession } from "../services/dataService";
 import { getToken } from "../services/api";
 
 const HybridAuthContext = createContext(null);
@@ -16,44 +17,53 @@ function normalizeUser(value) {
   };
 }
 
+// A Firebase user only counts as signed in when the backup is in use. Signing
+// in to the main server also touches Firebase briefly, which must not switch
+// the session over.
+function usesFirebaseSession() {
+  return getBackendMode() === "firebase" || getAuthProvider() === "firebase";
+}
+
 export function HybridAuthProvider({ children }) {
   const firebaseState = useFirebaseAuth();
   const firebaseUser = firebaseState?.currentUser;
   const firebaseProfile = firebaseState?.userData;
+  const firebaseLoading = firebaseState?.loading;
   const [expressUser, setExpressUser] = useState(null);
   const [loading, setLoading] = useState(true);
 
   const refresh = async () => {
-    if (getToken()) {
+    let user = null;
+    if (usesFirebaseSession()) {
+      if (firebaseUser) user = normalizeUser({ ...firebaseUser, ...(firebaseProfile || {}) });
+    } else if (getToken()) {
       try {
-        const user = normalizeUser(await dataApi.auth.me());
-        setExpressUser(user);
-        setLoading(false);
-        return user;
+        user = normalizeUser(await dataApi.auth.me());
       } catch (error) {
-        if (getAuthProvider() === "express") {
-          setExpressUser(null);
-          setLoading(false);
-          return null;
-        }
-        if (!firebaseUser) setExpressUser(null);
+        console.error("Could not restore the session:", error);
       }
     }
-    if (firebaseUser && getBackendMode() !== "express") {
-      setAuthProvider("firebase", firebaseUser.email);
-      const user = normalizeUser({ ...firebaseUser, ...(firebaseProfile || {}) });
-      setExpressUser(user);
-      setLoading(false);
-      return user;
-    }
-    setExpressUser(null);
+    // A failed check keeps the current user while their token is still valid.
+    setExpressUser((previous) => user || (getToken() ? previous : null));
     setLoading(false);
-    return null;
+    return user;
   };
 
   useEffect(() => {
-    void refresh();
-  }, [firebaseUser?.uid, firebaseProfile]);
+    if (usesFirebaseSession() && firebaseLoading) return;
+    if (usesFirebaseSession() || !expressUser) void refresh();
+  }, [firebaseUser?.uid, firebaseProfile, firebaseLoading]);
+
+  useEffect(() => {
+    leaveBackupSession().then((ended) => {
+      if (!ended) return;
+      setExpressUser(null);
+      toast.info("The main server is back. Please sign in again to see your latest data.", { autoClose: 8000 });
+    });
+    const onLogout = () => setExpressUser(null);
+    window.addEventListener("fwan:logout", onLogout);
+    return () => window.removeEventListener("fwan:logout", onLogout);
+  }, []);
 
   const signIn = async (email, password, role) => {
     const response = await dataApi.auth.login(email, password, role);
@@ -90,12 +100,12 @@ export function HybridAuthProvider({ children }) {
     setLoading(false);
   };
 
-  const user = expressUser || (getBackendMode() !== "express" && firebaseUser ? normalizeUser({ ...firebaseUser, ...(firebaseProfile || {}) }) : null);
+  const user = expressUser;
   const value = {
     user,
     currentUser: user,
-    userData: firebaseProfile || user,
-    role: user?.role || firebaseProfile?.role || null,
+    userData: user,
+    role: user?.role || null,
     loading,
     signIn,
     signInAdmin,
