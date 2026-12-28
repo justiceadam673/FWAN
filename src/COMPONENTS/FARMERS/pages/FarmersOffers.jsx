@@ -5,6 +5,8 @@ import { getBackendState, subscribe as subscribeBackend } from "../../../service
 import { useNavigate } from "react-router-dom";
 import { Icon } from "@iconify/react";
 import { motion, AnimatePresence } from "framer-motion";
+import ProducePhoto from "../../GENERAL-UTILITY/ProducePhoto";
+import StatusBadge from "../../GENERAL-UTILITY/StatusBadge";
 
 const FarmersOffers = () => {
   const { currentUser: user } = useAuth();
@@ -75,12 +77,12 @@ const FarmersOffers = () => {
   const renderExpressActions = (offer) => !isExpress ? null : (
     <div className="mt-2 flex flex-wrap gap-1.5">
       {offer.status === "Pending" && (
-        <button type="button" onClick={() => handleCounterOffer(offer)} className="rounded-lg border border-gray-200 px-2.5 py-1.5 text-[11px] font-semibold text-gray-700">
+        <button type="button" onClick={() => handleCounterOffer(offer)} className="rounded-lg border border-gray-200 min-h-10 px-3 text-sm font-medium text-gray-700">
           Counter-offer
         </button>
       )}
       {offer.status === "Paid" && ["Processing", "Shipped", "Delivered"].map((status) => (
-        <button key={status} type="button" onClick={() => updateDelivery(offer, status)} className="rounded-lg border border-gray-200 px-2.5 py-1.5 text-[11px] font-semibold text-gray-700">
+        <button key={status} type="button" onClick={() => updateDelivery(offer, status)} className="rounded-lg border border-gray-200 min-h-10 px-3 text-sm font-medium text-gray-700">
           {status}
         </button>
       ))}
@@ -120,19 +122,6 @@ const FarmersOffers = () => {
     return matchesSearch && matchesStatus;
   });
 
-  const getStatusBadge = (status = "Pending") => {
-    switch (status.toLowerCase()) {
-      case "accepted":
-        return "bg-emerald-50 text-emerald-600 border-emerald-100";
-      case "paid":
-        return "bg-blue-50 text-blue-600 border-blue-100";
-      case "rejected":
-        return "bg-red-50 text-red-600 border-red-100";
-      default:
-        return "bg-amber-50 text-amber-600 border-amber-100";
-    }
-  };
-
   // Stagger animation variants
   const containerVariants = {
     hidden: { opacity: 0 },
@@ -153,9 +142,9 @@ const FarmersOffers = () => {
 
   if (loading) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[400px] gap-3 font-[Poppins]">
-        <Icon icon="svg-spinners:180-ring-with-bg" className="text-[#3D8236] w-10 h-10" />
-        <p className="text-gray-500 font-medium text-xs animate-pulse">
+      <div className="flex flex-col items-center justify-center min-h-[400px] gap-3">
+        <Icon icon="svg-spinners:180-ring-with-bg" className="text-brand w-10 h-10" />
+        <p className="text-gray-500 font-medium text-xs ">
           Fetching buyer offers...
         </p>
       </div>
@@ -163,14 +152,14 @@ const FarmersOffers = () => {
   }
 
   return (
-    <main className="w-full max-w-7xl mx-auto space-y-6 font-[Poppins] p-4 md:p-8">
+    <main className="w-full max-w-7xl mx-auto space-y-6">
       
       {/* Header Toolbar */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-6 rounded-3xl border border-gray-100 shadow-sm">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl font-bold text-gray-900">Received Buyer Offers</h1>
-          <p className="text-xs text-gray-500 font-inter mt-0.5">
-            Accept, reject, or track payments for incoming buyer bids on your produce.
+          <h1 className="text-[28px] leading-tight font-bold md:text-4xl">Offers from buyers</h1>
+          <p className="mt-1 text-base text-gray-600">
+            Accept an offer, turn it down, or name a different price.
           </p>
         </div>
 
@@ -190,7 +179,7 @@ const FarmersOffers = () => {
               placeholder="Search produce or buyer..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full bg-slate-50 border border-gray-200 rounded-xl py-2 pl-10 pr-4 text-xs font-medium text-gray-800 placeholder-gray-400 focus:outline-none focus:border-[#3D8236] transition-all"
+              className="w-full bg-white border border-gray-300 rounded-xl py-2.5 pl-10 pr-4 text-base font-normal text-gray-800 placeholder-gray-400 focus:outline-none focus:border-brand transition-all"
             />
           </div>
 
@@ -198,7 +187,7 @@ const FarmersOffers = () => {
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="bg-slate-50 border border-gray-200 rounded-xl px-3.5 py-2 text-xs font-semibold text-gray-700 focus:outline-none focus:border-[#3D8236] transition-all"
+            className="bg-white border border-gray-300 rounded-xl px-3.5 py-2.5 text-base font-normal text-gray-700 focus:outline-none focus:border-brand transition-all"
           >
             <option value="All">All Statuses</option>
             <option value="Pending">Pending</option>
@@ -239,26 +228,20 @@ const FarmersOffers = () => {
                     key={offer.id}
                     variants={itemVariants}
                     layout
-                    whileHover={{ y: -2 }}
+                    
                     className="bg-white rounded-3xl p-5 border border-gray-100 shadow-sm flex flex-col justify-between gap-4"
                   >
                     {/* Top Row */}
                     <div className="flex items-start gap-3">
-                      <img
-                        src={offer.image || "https://images.unsplash.com/photo-1595855759920-86582396756a?w=150&auto=format&fit=crop&q=80"}
-                        alt={offer.product}
-                        className="w-14 h-14 object-cover rounded-2xl border border-gray-100 shrink-0"
-                      />
+                      <ProducePhoto src={offer.image} className="h-14 w-14" />
                       <div className="flex-1 min-w-0">
                         <div className="flex justify-between items-start gap-1">
                           <h3 className="font-bold text-gray-900 text-sm truncate">
                             {offer.product || "Farm Produce"}
                           </h3>
-                          <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${getStatusBadge(offer.status)}`}>
-                            {offer.status || "Pending"}
-                          </span>
+                          <StatusBadge status={offer.status || "Pending"} />
                         </div>
-                        <p className="text-xs text-gray-400 font-inter mt-0.5">
+                        <p className="text-xs text-gray-400 mt-0.5">
                           {offer.formattedOrderId || `OID-${offer.id.substring(0, 4)}`}
                         </p>
                       </div>
@@ -274,11 +257,11 @@ const FarmersOffers = () => {
                       </div>
                       <div>
                         <p className="text-gray-400">Quantity</p>
-                        <p className="font-semibold text-gray-800 mt-0.5">{offer.quantity} kg</p>
+                        <p className="font-semibold text-gray-800 mt-0.5">{offer.quantity} {offer.unit || ""}</p>
                       </div>
                       <div className="col-span-2">
-                        <p className="text-gray-400">Offered Total</p>
-                        <p className="font-bold text-[#3D8236] text-sm mt-0.5">
+                        <p className="text-gray-400">Total offered</p>
+                        <p className="font-bold text-brand text-sm mt-0.5">
                           ₦{(parseFloat(offer.offerPrice || 0) * parseFloat(offer.quantity || 1)).toLocaleString("en-NG")}
                         </p>
                       </div>
@@ -290,14 +273,14 @@ const FarmersOffers = () => {
                         <motion.button
                           whileTap={{ scale: 0.96 }}
                           onClick={() => updateOfferStatus(offer.id, "Accepted")}
-                          className="flex-1 py-2.5 rounded-xl bg-[#3D8236] hover:bg-[#2c7125] text-white font-semibold text-xs shadow-md shadow-[#3D8236]/20 transition-all"
+                          className="flex-1 py-2.5 rounded-xl bg-brand hover:bg-brand-dark text-white font-semibold text-sm transition-all"
                         >
                           Accept
                         </motion.button>
                         <motion.button
                           whileTap={{ scale: 0.96 }}
                           onClick={() => updateOfferStatus(offer.id, "Rejected")}
-                          className="flex-1 py-2.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 font-semibold text-xs transition-all"
+                          className="flex-1 py-2.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 font-semibold text-sm transition-all"
                         >
                           Reject
                         </motion.button>
@@ -312,10 +295,10 @@ const FarmersOffers = () => {
                         }}
                         className={`w-full py-2.5 rounded-xl font-semibold text-xs flex items-center justify-center gap-1.5 transition-all ${
                           offer.status === "Accepted"
-                            ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                            ? "bg-brand-soft text-brand-dark"
                             : offer.status === "Paid"
-                            ? "bg-[#3D8236] text-white shadow-md shadow-[#3D8236]/20"
-                            : "bg-red-50 text-red-600 border border-red-100"
+                            ? "bg-brand text-white"
+                            : "border border-gray-300 bg-white text-ink"
                         }`}
                       >
                         <Icon
@@ -331,10 +314,10 @@ const FarmersOffers = () => {
                         />
                         <span>
                           {offer.status === "Accepted"
-                            ? "View Payment"
+                            ? "View payment"
                             : offer.status === "Paid"
-                            ? "View Delivery"
-                            : "Review Offer"}
+                            ? "View delivery"
+                            : "View offer"}
                         </span>
                       </motion.button>
                     )}
@@ -348,12 +331,12 @@ const FarmersOffers = () => {
             <div className="hidden lg:block bg-white rounded-3xl border border-gray-100 shadow-sm overflow-hidden">
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-sm">
-                  <thead className="bg-slate-50 text-gray-500 font-semibold border-b border-gray-100 uppercase tracking-wider text-[11px]">
+                  <thead className="bg-slate-50 text-gray-500 font-semibold border-b border-gray-100 text-xs">
                     <tr>
                       <th className="p-4 pl-6">Produce</th>
                       <th className="p-4">Buyer</th>
                       <th className="p-4">Quantity</th>
-                      <th className="p-4">Total Offered</th>
+                      <th className="p-4">Total offered</th>
                       <th className="p-4">Status</th>
                       <th className="p-4 pr-6">Action</th>
                     </tr>
@@ -364,22 +347,18 @@ const FarmersOffers = () => {
                         <motion.tr
                           key={offer.id}
                           variants={itemVariants}
-                          whileHover={{ backgroundColor: "#F8FAFC" }}
+                          whileHover={{ backgroundColor: "#f6f8f3" }}
                           className="transition-colors"
                         >
                           {/* Produce Info */}
                           <td className="p-4 pl-6">
                             <div className="flex items-center gap-3">
-                              <img
-                                src={offer.image || "https://images.unsplash.com/photo-1595855759920-86582396756a?w=150&auto=format&fit=crop&q=80"}
-                                alt={offer.product}
-                                className="w-12 h-12 rounded-2xl object-cover border border-gray-100 shrink-0"
-                              />
+                              <ProducePhoto src={offer.image} className="h-14 w-14" />
                               <div>
                                 <h4 className="font-bold text-gray-900 text-sm">
                                   {offer.product || "Farm Produce"}
                                 </h4>
-                                <span className="text-[11px] font-semibold text-[#3D8236]">
+                                <span className="text-xs font-semibold text-brand">
                                   {offer.formattedOrderId || `OID-${offer.id.substring(0, 4)}`}
                                 </span>
                               </div>
@@ -393,19 +372,17 @@ const FarmersOffers = () => {
 
                           {/* Quantity */}
                           <td className="p-4 text-xs font-semibold text-gray-700">
-                            {offer.quantity} kg
+                            {offer.quantity} {offer.unit || ""}
                           </td>
 
                           {/* Price */}
-                          <td className="p-4 text-sm font-bold text-[#3D8236]">
+                          <td className="p-4 text-sm font-bold text-brand">
                             ₦{(parseFloat(offer.offerPrice || 0) * parseFloat(offer.quantity || 1)).toLocaleString("en-NG")}
                           </td>
 
                           {/* Status */}
                           <td className="p-4">
-                            <span className={`px-3 py-1 rounded-full text-xs font-semibold border ${getStatusBadge(offer.status)}`}>
-                              {offer.status || "Pending"}
-                            </span>
+                            <StatusBadge status={offer.status || "Pending"} />
                           </td>
 
                           {/* Action */}
@@ -416,7 +393,7 @@ const FarmersOffers = () => {
                                   whileHover={{ scale: 1.03 }}
                                   whileTap={{ scale: 0.96 }}
                                   onClick={() => updateOfferStatus(offer.id, "Accepted")}
-                                  className="px-3.5 py-2 rounded-xl bg-[#3D8236] hover:bg-[#2c7125] text-white font-semibold text-xs shadow-md shadow-[#3D8236]/20 transition-all"
+                                  className="px-3.5 py-2 rounded-xl bg-brand hover:bg-brand-dark text-white font-semibold text-sm transition-all"
                                 >
                                   Accept
                                 </motion.button>
@@ -424,7 +401,7 @@ const FarmersOffers = () => {
                                   whileHover={{ scale: 1.03 }}
                                   whileTap={{ scale: 0.96 }}
                                   onClick={() => updateOfferStatus(offer.id, "Rejected")}
-                                  className="px-3 py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 font-semibold text-xs transition-all"
+                                  className="px-3 py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 font-semibold text-sm transition-all"
                                 >
                                   Reject
                                 </motion.button>
@@ -440,10 +417,10 @@ const FarmersOffers = () => {
                                 }}
                                 className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all ${
                                   offer.status === "Accepted"
-                                    ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                                    ? "bg-brand-soft text-brand-dark"
                                     : offer.status === "Paid"
-                                    ? "bg-[#3D8236] text-white shadow-md shadow-[#3D8236]/20"
-                                    : "bg-red-50 text-red-600 border border-red-100"
+                                    ? "bg-brand text-white"
+                                    : "border border-gray-300 bg-white text-ink"
                                 }`}
                               >
                                 <Icon
@@ -459,10 +436,10 @@ const FarmersOffers = () => {
                                 />
                                 <span>
                                   {offer.status === "Accepted"
-                                    ? "View Payment"
+                                    ? "View payment"
                                     : offer.status === "Paid"
-                                    ? "View Delivery"
-                                    : "Review Offer"}
+                                    ? "View delivery"
+                                    : "View offer"}
                                 </span>
                               </motion.button>
                             )}
@@ -479,18 +456,18 @@ const FarmersOffers = () => {
         )}
       </motion.div>
 
-      {/* Review Offer Modal Overlay */}
+      {/* View offer Modal Overlay */}
       <AnimatePresence>
         {showReviewOverlay && selectedOffer && (
-          <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+          <div className="fixed inset-0 bg-black/60  flex items-center justify-center p-4 z-50">
             <motion.div
               initial={{ opacity: 0, scale: 0.9, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.9, y: 20 }}
-              className="bg-white p-6 md:p-8 rounded-3xl max-w-md w-full shadow-2xl border border-gray-100 relative space-y-4 font-[Poppins]"
+              className="bg-white p-6 md:p-8 rounded-3xl max-w-md w-full shadow-2xl border border-gray-100 relative space-y-4"
             >
               <h3 className="text-lg font-bold text-gray-900 border-b border-gray-100 pb-3">
-                Offer Summary
+                Offer details
               </h3>
 
               <div className="space-y-2 text-xs text-gray-600">
@@ -500,7 +477,7 @@ const FarmersOffers = () => {
                 </div>
                 <div className="flex justify-between py-1.5 border-b border-gray-50">
                   <span className="font-semibold text-gray-400">Quantity:</span>
-                  <span className="font-bold text-gray-800">{selectedOffer.quantity} kg</span>
+                  <span className="font-bold text-gray-800">{selectedOffer.quantity} {selectedOffer.unit || ""}</span>
                 </div>
                 <div className="flex justify-between py-1.5 border-b border-gray-50">
                   <span className="font-semibold text-gray-400">Buyer Name:</span>
@@ -508,15 +485,13 @@ const FarmersOffers = () => {
                 </div>
                 <div className="flex justify-between py-1.5 border-b border-gray-50">
                   <span className="font-semibold text-gray-400">Offered Price:</span>
-                  <span className="font-bold text-[#3D8236]">
+                  <span className="font-bold text-brand">
                     ₦{(parseFloat(selectedOffer.offerPrice || 0) * parseFloat(selectedOffer.quantity || 1)).toLocaleString("en-NG")}
                   </span>
                 </div>
                 <div className="flex justify-between py-1.5">
                   <span className="font-semibold text-gray-400">Status:</span>
-                  <span className={`px-2.5 py-0.5 rounded-full font-bold border ${getStatusBadge(selectedOffer.status)}`}>
-                    {selectedOffer.status}
-                  </span>
+                  <StatusBadge status={selectedOffer.status || "Pending"} />
                 </div>
               </div>
 
@@ -524,9 +499,9 @@ const FarmersOffers = () => {
                 <button
                   type="button"
                   onClick={() => setShowReviewOverlay(false)}
-                  className="w-full bg-[#3D8236] hover:bg-[#2c7125] text-white font-semibold text-xs py-3 rounded-2xl transition-all shadow-md shadow-[#3D8236]/20"
+                  className="w-full bg-brand hover:bg-brand-dark text-white font-semibold text-sm py-3 rounded-2xl transition-all"
                 >
-                  Close Summary
+                  Close
                 </button>
               </div>
             </motion.div>
@@ -537,15 +512,15 @@ const FarmersOffers = () => {
       {/* Payment Details Overlay */}
       <AnimatePresence>
         {showPaymentOverlay && selectedOffer && (
-          <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+          <div className="fixed inset-0 bg-black/60  flex items-center justify-center p-4 z-50">
             <motion.div
               initial={{ opacity: 0, scale: 0.9, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.9, y: 20 }}
-              className="bg-white p-6 md:p-8 rounded-3xl max-w-md w-full shadow-2xl border border-gray-100 relative space-y-4 font-[Poppins]"
+              className="bg-white p-6 md:p-8 rounded-3xl max-w-md w-full shadow-2xl border border-gray-100 relative space-y-4"
             >
               <h3 className="text-lg font-bold text-gray-900 border-b border-gray-100 pb-3">
-                Payment Audit Status
+                Payment
               </h3>
 
               <div className="space-y-2 text-xs text-gray-600">
@@ -575,7 +550,7 @@ const FarmersOffers = () => {
                 <button
                   type="button"
                   onClick={() => setShowPaymentOverlay(false)}
-                  className="w-full bg-[#3D8236] hover:bg-[#2c7125] text-white font-semibold text-xs py-3 rounded-2xl transition-all shadow-md shadow-[#3D8236]/20"
+                  className="w-full bg-brand hover:bg-brand-dark text-white font-semibold text-sm py-3 rounded-2xl transition-all"
                 >
                   Close
                 </button>

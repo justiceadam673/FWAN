@@ -43,7 +43,7 @@ export default function VerificationPrompt({
 }) {
   return (
     <section className="w-full rounded-2xl border border-emerald-100 bg-emerald-50/70 p-5 text-center sm:p-7" aria-live="polite">
-      <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-white text-[#3D8236]">
+      <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-white text-brand">
         <span aria-hidden="true" className="text-xl">✉</span>
       </div>
       <h2 className="text-xl font-bold text-gray-900">{title}</h2>
@@ -57,13 +57,13 @@ export default function VerificationPrompt({
         className={`mt-5 w-full rounded-xl px-4 py-3 text-sm font-semibold transition-colors ${
           loading || seconds > 0
             ? "cursor-not-allowed bg-gray-200 text-gray-500"
-            : "bg-[#3D8236] text-white hover:bg-[#2f6a2a]"
+            : "bg-brand text-white hover:bg-brand-dark"
         }`}
       >
         {loading ? "Sending..." : seconds > 0 ? `Resend verification email (${seconds}s)` : "Resend verification email"}
       </button>
       {signInPath && (
-        <NavLink to={signInPath} className="mt-4 inline-block text-sm font-semibold text-[#3D8236] hover:underline">
+        <NavLink to={signInPath} className="mt-4 inline-block text-sm font-semibold text-brand hover:underline">
           Back to sign in
         </NavLink>
       )}

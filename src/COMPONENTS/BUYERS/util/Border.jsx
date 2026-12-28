@@ -14,7 +14,7 @@ const Border = ({
     <motion.div
       whileHover={{ y: -4, scale: 1.01 }}
       transition={{ duration: 0.2, ease: "easeOut" }}
-      className="flex w-full p-6 flex-col justify-between gap-4 rounded-3xl border border-gray-100 bg-white shadow-sm font-[Poppins]"
+      className="flex w-full p-6 flex-col justify-between gap-4 rounded-3xl border border-gray-100 bg-white shadow-sm"
     >
       {/* Header & Icon Row */}
       <div className="flex w-full items-center justify-between">
@@ -43,7 +43,7 @@ const Border = ({
 
         {overviewHistory && (
           <div className="flex items-center gap-2 text-xs font-medium text-gray-500">
-            <div className="flex items-center gap-1 bg-emerald-50 text-[#3D8236] px-2 py-0.5 rounded-full border border-emerald-100 font-bold">
+            <div className="flex items-center gap-1 bg-emerald-50 text-brand px-2 py-0.5 rounded-full border border-emerald-100 font-bold">
               <img src={RisingArrow} alt="Rising Trend" className="w-3 h-3" />
               <span>+{overviewHistory}</span>
             </div>

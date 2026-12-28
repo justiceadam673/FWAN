@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { Icon } from "@iconify/react";
 import { useAuth } from "../../../context/HybridAuthContext";
 import { api } from "../../../services/dataService";
+import { initialsAvatar } from "../../../services/avatar";
 import toast from "react-hot-toast";
 import { motion, AnimatePresence } from "framer-motion";
 
@@ -29,8 +30,7 @@ const FarmersProfile = () => {
   const { currentUser, refresh } = useAuth();
 
   const getInitialsAvatar = () => {
-    const initials = `${formData.firstName.charAt(0)}${formData.lastName.charAt(0)}`;
-    return `https://ui-avatars.com/api/?name=${initials || "F"}&background=3D8236&color=fff&size=400&bold=true`;
+    return initialsAvatar(formData.firstName, formData.lastName);
   };
 
   // Fetch user profile data
@@ -56,7 +56,7 @@ const FarmersProfile = () => {
           };
 
           setFormData(userInfo);
-          setPreviewImage(photoURL || getInitialsAvatar());
+          setPreviewImage(photoURL);
         }
       } catch (error) {
         console.error("Error fetching farmer user data:", error);
@@ -226,13 +226,13 @@ const FarmersProfile = () => {
     return (
       <div className="mb-5">
         <div className="flex justify-between items-center mb-1.5">
-          <label htmlFor={name} className="text-xs font-semibold text-gray-500 uppercase tracking-wider">
+          <label htmlFor={name} className="text-sm font-medium text-ink ">
             {label}
           </label>
           <button
             type="button"
             onClick={() => handleEditToggle(name)}
-            className="text-xs font-semibold text-[#3D8236] hover:text-[#2c7125] flex items-center gap-1 transition-colors"
+            className="min-h-8 text-sm font-medium text-brand hover:text-brand-dark flex items-center gap-1 transition-colors"
           >
             <Icon icon={isEditing ? "lucide:check" : "lucide:edit-2"} width={14} height={14} />
             <span>{isEditing ? "Done" : "Edit"}</span>
@@ -247,9 +247,9 @@ const FarmersProfile = () => {
             value={formData[name]}
             onChange={handleInputChange}
             disabled={!isEditing}
-            className={`w-full px-4 py-3 rounded-2xl text-sm font-medium transition-all ${
+            className={`w-full px-4 py-3 rounded-xl text-base transition-all ${
               isEditing
-                ? "bg-white border-2 border-[#3D8236] text-gray-900 shadow-sm focus:outline-none ring-2 ring-[#3D8236]/20"
+                ? "bg-white border-2 border-brand text-gray-900 shadow-sm focus:outline-none ring-2 ring-brand/20"
                 : "bg-slate-50 border border-gray-200 text-gray-700 cursor-not-allowed"
             }`}
           />
@@ -259,7 +259,7 @@ const FarmersProfile = () => {
   };
 
   return (
-    <main className="w-full max-w-6xl mx-auto p-4 md:p-8 font-[Poppins] relative">
+    <main className="w-full max-w-6xl mx-auto relative">
 
       {/* Uploading Backdrop Overlay */}
       <AnimatePresence>
@@ -268,12 +268,12 @@ const FarmersProfile = () => {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 "
           >
             <div className="bg-white p-6 rounded-3xl max-w-sm w-full text-center shadow-2xl border border-gray-100">
               <Icon
                 icon="svg-spinners:180-ring-with-bg"
-                className="text-[#3D8236] w-12 h-12 mx-auto mb-3"
+                className="text-brand w-12 h-12 mx-auto mb-3"
               />
               <p className="font-bold text-gray-900 text-base">Uploading Profile Image</p>
               <p className="text-xs text-gray-400 mt-1">Please wait while your image is saved...</p>
@@ -291,18 +291,17 @@ const FarmersProfile = () => {
             <div className="flex flex-col items-center w-full">
               {/* Profile Avatar Container */}
               <div className="relative mb-6 group">
-                <div className="w-40 h-40 rounded-3xl overflow-hidden border-4 border-white shadow-xl ring-2 ring-[#3D8236]/20 relative">
+                <div className="w-40 h-40 relative overflow-hidden rounded-full">
                   <img
                     src={previewImage || getInitialsAvatar()}
                     alt="Farmer Avatar"
                     className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                     onError={(e) => {
+                      e.target.onerror = null;
                       e.target.src = getInitialsAvatar();
                     }}
                   />
                 </div>
-
-                <span className="absolute bottom-2 right-2 w-4 h-4 bg-emerald-500 border-2 border-white rounded-full shadow-sm" />
               </div>
 
               {/* Upload Dropdown Trigger */}
@@ -312,7 +311,7 @@ const FarmersProfile = () => {
                   whileTap={{ scale: 0.98 }}
                   onClick={() => setShowImageOptions(!showImageOptions)}
                   disabled={isUploading}
-                  className="w-full bg-[#3D8236] hover:bg-[#2c7125] text-white font-semibold text-xs py-3 px-4 rounded-2xl shadow-md shadow-[#3D8236]/20 flex items-center justify-center gap-2 transition-all"
+                  className="w-full bg-brand hover:bg-brand-dark text-white font-semibold text-sm py-3 px-4 rounded-2xl flex items-center justify-center gap-2 transition-all"
                 >
                   <Icon icon="lucide:camera" width={18} height={18} />
                   <span>{formData.photoURL ? "Change Photo" : "Upload Photo"}</span>
@@ -334,7 +333,7 @@ const FarmersProfile = () => {
                         }}
                         className="w-full text-left px-4 py-2.5 hover:bg-slate-50 text-xs font-semibold text-gray-700 flex items-center gap-2 transition-colors"
                       >
-                        <Icon icon="lucide:image" className="text-[#3D8236]" width={16} height={16} />
+                        <Icon icon="lucide:image" className="text-brand" width={16} height={16} />
                         Choose from device
                       </button>
 
@@ -346,7 +345,7 @@ const FarmersProfile = () => {
                         }}
                         className="w-full text-left px-4 py-2.5 hover:bg-slate-50 text-xs font-semibold text-gray-700 flex items-center gap-2 transition-colors"
                       >
-                        <Icon icon="lucide:video" className="text-[#3D8236]" width={16} height={16} />
+                        <Icon icon="lucide:video" className="text-brand" width={16} height={16} />
                         Take live photo
                       </button>
                     </motion.div>
@@ -367,13 +366,13 @@ const FarmersProfile = () => {
                 <h3 className="text-lg font-bold text-gray-900">
                   {formData.firstName} {formData.lastName}
                 </h3>
-                <p className="text-xs text-gray-500 font-inter mt-0.5">{formData.email}</p>
+                <p className="text-xs text-gray-500 mt-0.5">{formData.email}</p>
               </div>
             </div>
 
             <div className="w-full pt-6 border-t border-gray-200/60 mt-6 text-center">
-              <span className="inline-block bg-[#3D8236]/10 text-[#3D8236] text-[11px] font-bold px-3 py-1 rounded-full">
-                Farmer 🌱
+              <span className="inline-block bg-brand/10 text-brand text-xs font-bold px-3 py-1 rounded-full">
+                Farmer
               </span>
             </div>
 
@@ -382,10 +381,8 @@ const FarmersProfile = () => {
           {/* Right Form Info Section */}
           <div className="lg:w-2/3 p-6 md:p-10">
             <div className="mb-6">
-              <h2 className="text-xl font-bold text-gray-900">
-                Farmer Profile Settings
-              </h2>
-              <p className="text-xs text-gray-500 font-inter mt-0.5">
+              <h1 className="text-[28px] font-bold leading-tight">Your details</h1>
+              <p className="text-xs text-gray-500 mt-0.5">
                 Update your personal contact details and farm address location.
               </p>
             </div>
@@ -407,7 +404,7 @@ const FarmersProfile = () => {
                 disabled={!hasChanges || isUploading}
                 className={`px-8 py-3.5 rounded-2xl font-semibold text-xs transition-all shadow-md ${
                   hasChanges && !isUploading
-                    ? "bg-[#3D8236] hover:bg-[#2c7125] text-white shadow-[#3D8236]/20"
+                    ? "bg-brand hover:bg-brand-dark text-white"
                     : "bg-gray-100 text-gray-400 cursor-not-allowed shadow-none"
                 }`}
               >
@@ -447,7 +444,7 @@ const FarmersProfile = () => {
                   whileHover={{ scale: 1.02 }}
                   whileTap={{ scale: 0.98 }}
                   onClick={capturePhoto}
-                  className="w-1/2 bg-[#3D8236] hover:bg-[#2c7125] text-white font-semibold text-xs py-3 rounded-2xl shadow-md shadow-[#3D8236]/20 flex items-center justify-center gap-2"
+                  className="w-1/2 bg-brand hover:bg-brand-dark text-white font-semibold text-sm py-3 rounded-2xl flex items-center justify-center gap-2"
                 >
                   <Icon icon="lucide:camera" width={16} height={16} />
                   <span>Capture</span>
@@ -456,7 +453,7 @@ const FarmersProfile = () => {
                 <button
                   type="button"
                   onClick={stopCamera}
-                  className="w-1/2 bg-red-50 hover:bg-red-100 text-red-600 font-semibold text-xs py-3 rounded-2xl transition-colors"
+                  className="w-1/2 bg-red-50 hover:bg-red-100 text-red-600 font-semibold text-sm py-3 rounded-2xl transition-colors"
                 >
                   Cancel
                 </button>

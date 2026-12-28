@@ -79,7 +79,7 @@ const Test = () => {
       variants={containerVariants}
       initial="hidden"
       animate="visible"
-      className="w-full max-w-7xl mx-auto space-y-8 font-[Poppins] p-4 md:p-8"
+      className="w-full max-w-7xl mx-auto space-y-8"
     >
       
       {/* Hero Greeting Card */}
@@ -91,14 +91,14 @@ const Test = () => {
           <h1 className="text-2xl md:text-3xl lg:text-4xl font-bold text-gray-900 tracking-tight">
             Welcome, Grace! 👋
           </h1>
-          <p className="text-xs md:text-sm text-gray-500 font-inter">
+          <p className="text-xs md:text-sm text-gray-500">
             Good to see you again! Let’s explore and track your farm produce listings.
           </p>
         </div>
 
         {/* User Initials Avatar Badge */}
         <div className="flex items-center gap-3">
-          <div className="w-14 h-14 rounded-2xl bg-emerald-50 border border-emerald-100 flex items-center justify-center text-[#3D8236] font-bold text-lg shadow-sm">
+          <div className="w-14 h-14 rounded-2xl bg-emerald-50 border border-emerald-100 flex items-center justify-center text-brand font-bold text-lg shadow-sm">
             SG
           </div>
         </div>
@@ -122,7 +122,7 @@ const Test = () => {
             <h3 className="text-lg md:text-xl font-bold text-gray-900">
               Browse Listings
             </h3>
-            <p className="text-xs text-gray-500 font-inter mt-0.5">
+            <p className="text-xs text-gray-500 mt-0.5">
               View and filter available farm produce marketplace offers.
             </p>
           </div>

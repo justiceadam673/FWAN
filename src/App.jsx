@@ -39,10 +39,7 @@ const FarmersOffers = lazy(() => import("./COMPONENTS/FARMERS/pages/FarmersOffer
 const FarmersHistory = lazy(() => import("./COMPONENTS/FARMERS/pages/FarmersHistory"));
 const FarmersTracking = lazy(() => import("./COMPONENTS/FARMERS/pages/FarmersTracking"));
 const FarmersProfile = lazy(() => import("./COMPONENTS/FARMERS/pages/FarmersProfile"));
-const FarmersDashBoardLayout = lazy(() => import("./layouts/FarmersDashBoardLayout"));
-const BuyersDashBoardLayout = lazy(() => import("./layouts/BuyerssDashBoardLayout"));
-const BuyersNotificationPage = lazy(() => import("./layouts/BuyersNotificationPage"));
-const FarmersNotificationPage = lazy(() => import("./layouts/FarmersNotificationPage"));
+const NotificationsPage = lazy(() => import("./layouts/NotificationsPage"));
 const AdminSignIn = lazy(() => import("./COMPONENTS/AUTH/pages/AdminSignIn"));
 const AdminLayout = lazy(() => import("./layouts/AdminLayout"));
 const AdminListings = lazyAdmin("AdminListings");
@@ -59,10 +56,9 @@ const router = createBrowserRouter(
       <Route path='/' element={<LandingPage />} />
 
       <Route element={<BuyersSidebarLayout />}>
-        <Route element={<BuyersDashBoardLayout />}>
           <Route
             path='/buyersnotifications'
-            element={<ProtectedRoute allowedRole="buyer"><BuyersNotificationPage /></ProtectedRoute>}
+            element={<ProtectedRoute allowedRole="buyer"><NotificationsPage listingPath="/buyersoverview" offerPath="/buyerscart" /></ProtectedRoute>}
           />
 
           <Route
@@ -105,14 +101,12 @@ const router = createBrowserRouter(
               </ProtectedRoute>
             }
           />
-        </Route>
       </Route>
 
       <Route element={<FarmersSidebarLayout />}>
-        <Route element={<FarmersDashBoardLayout />}>
           <Route
             path='/farmersnotifications'
-            element={<ProtectedRoute allowedRole="farmer"><FarmersNotificationPage /></ProtectedRoute>}
+            element={<ProtectedRoute allowedRole="farmer"><NotificationsPage listingPath="/farmerslisting" offerPath="/farmersoffers" /></ProtectedRoute>}
           />
 
           <Route
@@ -163,7 +157,6 @@ const router = createBrowserRouter(
               </ProtectedRoute>
             }
           />
-        </Route>
       </Route>
 
       <Route element={<HeaderFooter />}>

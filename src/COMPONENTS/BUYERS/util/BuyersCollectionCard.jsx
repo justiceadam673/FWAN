@@ -14,9 +14,9 @@ const BuyersCollectionCard = ({
 }) => {
   return (
     <motion.div
-      whileHover={{ y: -4 }}
+      
       transition={{ duration: 0.2, ease: "easeOut" }}
-      className="bg-white border border-gray-100 rounded-3xl p-5 shadow-sm hover:shadow-md transition-all flex flex-col justify-between h-full font-[Poppins]"
+      className="bg-white border border-gray-100 rounded-3xl p-5 shadow-sm hover:shadow-md transition-all flex flex-col justify-between h-full"
     >
       {/* Top Image & Floating Rating Badge */}
       <div className="relative w-full h-44 sm:h-52 rounded-2xl overflow-hidden bg-slate-50 border border-gray-100 mb-4 group">
@@ -49,7 +49,7 @@ const BuyersCollectionCard = ({
             {title || "Fresh Produce"}
           </h3>
           <p className="text-xs font-medium text-gray-500 mt-0.5 flex items-center gap-1">
-            <Icon icon="fluent:person-28-regular" width={14} height={14} className="text-[#3D8236]" />
+            <Icon icon="fluent:person-28-regular" width={14} height={14} className="text-brand" />
             <span>{seller || "Verified Farmer"}</span>
           </p>
         </div>
@@ -62,7 +62,7 @@ const BuyersCollectionCard = ({
           </div>
           <div>
             <p className="text-gray-400 font-medium">Price</p>
-            <p className="font-bold text-[#3D8236] mt-0.5">{price || "N/A"}</p>
+            <p className="font-bold text-brand mt-0.5">{price || "N/A"}</p>
           </div>
         </div>
       </div>
@@ -73,7 +73,7 @@ const BuyersCollectionCard = ({
           whileHover={{ scale: 1.02 }}
           whileTap={{ scale: 0.97 }}
           onClick={onViewDetails}
-          className="flex-1 border border-[#3D8236] text-[#3D8236] hover:bg-emerald-50 rounded-2xl py-2.5 text-xs font-semibold transition-all text-center"
+          className="flex-1 border border-brand text-brand hover:bg-emerald-50 rounded-2xl py-2.5 text-xs font-semibold transition-all text-center"
         >
           View Details
         </motion.button>
@@ -82,7 +82,7 @@ const BuyersCollectionCard = ({
           whileHover={{ scale: 1.02 }}
           whileTap={{ scale: 0.97 }}
           onClick={onMakeOffer}
-          className="flex-1 bg-[#3D8236] hover:bg-[#2c7125] text-white rounded-2xl py-2.5 text-xs font-semibold shadow-md shadow-[#3D8236]/20 transition-all text-center"
+          className="flex-1 bg-brand hover:bg-brand-dark text-white rounded-2xl py-2.5 text-sm font-semibold transition-all text-center"
         >
           Make Offer
         </motion.button>

@@ -63,7 +63,7 @@ const TableData = ({ product, data = [], filterStatus }) => {
   };
 
   return (
-    <div className="font-[Poppins]">
+    <div className="">
       {/* Desktop Table View */}
       <motion.div
         variants={containerVariants}
@@ -73,7 +73,7 @@ const TableData = ({ product, data = [], filterStatus }) => {
       >
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="bg-slate-50 text-gray-500 font-semibold border-b border-gray-100 uppercase tracking-wider text-[11px]">
+            <thead className="bg-slate-50 text-gray-500 font-semibold border-b border-gray-100 text-xs">
               <tr>
                 <th className="py-4 px-6 pl-8">Farmer</th>
                 <th className="py-4 px-6">Product</th>
@@ -103,14 +103,14 @@ const TableData = ({ product, data = [], filterStatus }) => {
                     <motion.tr
                       key={item.id}
                       variants={itemVariants}
-                      whileHover={{ backgroundColor: "#F8FAFC" }}
+                      whileHover={{ backgroundColor: "#f6f8f3" }}
                       className="transition-colors"
                     >
                       <td className="py-4 px-6 pl-8 font-bold text-gray-900">{item.farmer}</td>
                       <td className="py-4 px-6 font-semibold text-gray-700">{item.name}</td>
                       <td className="py-4 px-6 text-xs text-gray-600">{item.quantity}</td>
                       <td className="py-4 px-6 text-xs text-gray-600">{item.price}</td>
-                      <td className="py-4 px-6 text-sm font-bold text-[#3D8236]">
+                      <td className="py-4 px-6 text-sm font-bold text-brand">
                         ₦{totalValue.toLocaleString()}
                       </td>
                       <td className="py-4 px-6 text-xs text-gray-500">{item.harvestDate}</td>
@@ -123,7 +123,7 @@ const TableData = ({ product, data = [], filterStatus }) => {
 
                       <td className="py-4 px-6 pr-8">
                         {currentStatus === "Accepted" ? (
-                          <div className="bg-[#3D8236]/10 text-[#3D8236] font-semibold w-fit px-3 py-1.5 rounded-xl text-xs border border-[#3D8236]/20">
+                          <div className="bg-brand/10 text-brand font-semibold w-fit px-3 py-1.5 rounded-xl text-xs border border-brand/20">
                             Completed Offer
                           </div>
                         ) : currentStatus === "Rejected" ? (
@@ -131,7 +131,7 @@ const TableData = ({ product, data = [], filterStatus }) => {
                             whileHover={{ scale: 1.03 }}
                             whileTap={{ scale: 0.96 }}
                             onClick={() => setMakeOffer(true)}
-                            className="border border-gray-200 hover:border-gray-400 bg-slate-50 text-gray-700 text-xs font-semibold px-3.5 py-2 rounded-xl transition-all"
+                            className="border border-gray-200 hover:border-gray-400 bg-slate-50 text-gray-700 text-sm font-semibold px-3.5 py-2 rounded-xl transition-all"
                           >
                             Make More Offer
                           </motion.button>
@@ -141,7 +141,7 @@ const TableData = ({ product, data = [], filterStatus }) => {
                               whileHover={{ scale: 1.03 }}
                               whileTap={{ scale: 0.96 }}
                               onClick={() => handleStatusChange(item.id, "Accepted")}
-                              className="border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-[#3D8236] px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all"
+                              className="border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-brand px-3 py-2 rounded-xl text-sm font-semibold flex items-center gap-1.5 transition-all"
                             >
                               <Icon icon="fluent-mdl2:accept" width={14} height={14} />
                               <span>Accept</span>
@@ -151,7 +151,7 @@ const TableData = ({ product, data = [], filterStatus }) => {
                               whileHover={{ scale: 1.03 }}
                               whileTap={{ scale: 0.96 }}
                               onClick={() => handleStatusChange(item.id, "Rejected")}
-                              className="border border-red-200 bg-red-50 hover:bg-red-100 text-red-600 px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all"
+                              className="border border-red-200 bg-red-50 hover:bg-red-100 text-red-600 px-3 py-2 rounded-xl text-sm font-semibold flex items-center gap-1.5 transition-all"
                             >
                               <Icon icon="iconamoon:trash" width={14} height={14} />
                               <span>Reject</span>
@@ -197,7 +197,7 @@ const TableData = ({ product, data = [], filterStatus }) => {
                     <h3 className="font-bold text-gray-900 text-base">{item.name}</h3>
                     <p className="text-xs text-gray-500 font-medium mt-0.5">Farmer: {item.farmer}</p>
                   </div>
-                  <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${getStatusBadge(currentStatus)}`}>
+                  <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold border ${getStatusBadge(currentStatus)}`}>
                     {currentStatus}
                   </span>
                 </div>
@@ -213,7 +213,7 @@ const TableData = ({ product, data = [], filterStatus }) => {
                   </div>
                   <div>
                     <p className="text-gray-400">Total Value</p>
-                    <p className="font-bold text-[#3D8236] mt-0.5">₦{totalValue.toLocaleString()}</p>
+                    <p className="font-bold text-brand mt-0.5">₦{totalValue.toLocaleString()}</p>
                   </div>
                   <div>
                     <p className="text-gray-400">Date</p>
@@ -223,14 +223,14 @@ const TableData = ({ product, data = [], filterStatus }) => {
 
                 <div className="pt-2 border-t border-gray-100">
                   {currentStatus === "Accepted" ? (
-                    <div className="bg-[#3D8236]/10 text-[#3D8236] font-semibold text-center py-2.5 rounded-2xl text-xs border border-[#3D8236]/20">
+                    <div className="bg-brand/10 text-brand font-semibold text-center py-2.5 rounded-2xl text-xs border border-brand/20">
                       Completed Offer
                     </div>
                   ) : currentStatus === "Rejected" ? (
                     <motion.button
                       whileTap={{ scale: 0.97 }}
                       onClick={() => setMakeOffer(true)}
-                      className="w-full bg-slate-50 border border-gray-200 text-gray-700 py-2.5 rounded-2xl text-xs font-semibold"
+                      className="w-full bg-slate-50 border border-gray-200 text-gray-700 py-2.5 rounded-2xl text-sm font-semibold"
                     >
                       Make More Offer
                     </motion.button>
@@ -239,7 +239,7 @@ const TableData = ({ product, data = [], filterStatus }) => {
                       <motion.button
                         whileTap={{ scale: 0.97 }}
                         onClick={() => handleStatusChange(item.id, "Accepted")}
-                        className="flex-1 bg-emerald-50 border border-emerald-200 text-[#3D8236] py-2.5 rounded-2xl text-xs font-semibold flex items-center justify-center gap-1.5"
+                        className="flex-1 bg-emerald-50 border border-emerald-200 text-brand py-2.5 rounded-2xl text-sm font-semibold flex items-center justify-center gap-1.5"
                       >
                         <Icon icon="fluent-mdl2:accept" width={14} height={14} />
                         <span>Accept</span>
@@ -247,7 +247,7 @@ const TableData = ({ product, data = [], filterStatus }) => {
                       <motion.button
                         whileTap={{ scale: 0.97 }}
                         onClick={() => handleStatusChange(item.id, "Rejected")}
-                        className="flex-1 bg-red-50 border border-red-200 text-red-600 py-2.5 rounded-2xl text-xs font-semibold flex items-center justify-center gap-1.5"
+                        className="flex-1 bg-red-50 border border-red-200 text-red-600 py-2.5 rounded-2xl text-sm font-semibold flex items-center justify-center gap-1.5"
                       >
                         <Icon icon="iconamoon:trash" width={14} height={14} />
                         <span>Reject</span>

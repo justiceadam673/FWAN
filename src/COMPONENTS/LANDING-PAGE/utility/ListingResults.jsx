@@ -47,12 +47,12 @@ const ListingResults = ({ items, loading, error, wakingUp, onRetry, skeletons = 
   if (error && !items.length) {
     return (
       <div role='alert' className='rounded-[20px] border border-gray-200 bg-white px-6 py-14 text-center'>
-        <p className='poppins-semibold text-lg text-[#1E1E1E]'>We couldn’t load the listings</p>
+        <p className='font-semibold text-lg text-ink'>We couldn’t load the listings</p>
         <p className='mt-1 text-sm text-gray-600'>Check your connection, then try again.</p>
         <button
           type='button'
           onClick={onRetry}
-          className='mt-5 min-h-11 rounded-xl bg-[#3D8236] px-6 text-sm font-medium text-white hover:bg-[#2c7125]'
+          className='btn-primary mt-5'
         >
           Try again
         </button>

@@ -207,15 +207,12 @@ const FarmersListings = () => {
   };
 
   return (
-    <main className="w-full max-w-7xl mx-auto space-y-6 font-[Poppins] p-4 md:p-8">
+    <main className="w-full max-w-7xl mx-auto space-y-6">
 
       {/* Header Toolbar */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-6 rounded-3xl border border-gray-100 shadow-sm">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl font-bold text-gray-900">Manage Produce Listings</h1>
-          <p className="text-xs text-gray-500 font-inter mt-0.5">
-            Add new harvested produce, track remaining stock, and monitor incoming buyer bids.
-          </p>
+          <h1 className="text-[28px] leading-tight font-bold md:text-4xl">Your listings</h1>
         </div>
 
         {/* Action Button */}
@@ -223,17 +220,15 @@ const FarmersListings = () => {
           whileHover={{ scale: 1.02 }}
           whileTap={{ scale: 0.98 }}
           onClick={() => setShowModal(true)}
-          className="bg-[#3D8236] hover:bg-[#2c7125] text-white font-semibold text-xs py-3 px-5 rounded-2xl flex items-center justify-center gap-2 shadow-md shadow-[#3D8236]/20 transition-all"
+          className="bg-brand hover:bg-brand-dark text-white font-semibold text-sm py-3 px-5 rounded-2xl flex items-center justify-center gap-2 transition-all"
         >
-          <span className="p-1 rounded-lg bg-white/20">
-            <Icon icon="line-md:plus" className="w-4 h-4 text-white" />
-          </span>
-          <span>New Produce Listing</span>
+          <Icon icon="lucide:plus" width={20} height={20} />
+          <span>List produce</span>
         </motion.button>
       </div>
 
       {/* Filter Tabs & Search Bar */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 bg-white p-3 rounded-2xl border border-gray-100 shadow-sm">
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 ">
         
         {/* Animated Tabs */}
         <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
@@ -243,14 +238,14 @@ const FarmersListings = () => {
               <button
                 key={status}
                 onClick={() => setFilter(status)}
-                className={`relative px-4 py-2 rounded-xl text-xs font-semibold transition-colors ${
+                className={`relative min-h-11 px-4 py-2 rounded-xl text-sm font-semibold transition-colors ${
                   isActive ? "text-white" : "text-gray-500 hover:text-gray-900"
                 }`}
               >
                 {isActive && (
                   <motion.div
                     layoutId="activeListingTab"
-                    className="absolute inset-0 bg-[#3D8236] rounded-xl shadow-sm"
+                    className="absolute inset-0 bg-brand rounded-xl shadow-sm"
                     transition={{ type: "spring", stiffness: 350, damping: 30 }}
                   />
                 )}
@@ -273,7 +268,7 @@ const FarmersListings = () => {
             placeholder="Search produce name..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full bg-slate-50 border border-gray-200 rounded-xl py-2 pl-10 pr-4 text-xs font-medium text-gray-800 placeholder-gray-400 focus:outline-none focus:border-[#3D8236] transition-all"
+            className="w-full bg-white border border-gray-300 rounded-xl py-2.5 pl-10 pr-4 text-base font-normal text-gray-800 placeholder-gray-400 focus:outline-none focus:border-brand transition-all"
           />
         </div>
 
@@ -285,12 +280,12 @@ const FarmersListings = () => {
         variants={containerVariants}
         initial="hidden"
         animate="visible"
-        className="grid grid-cols-1 gap-4"
+        className={filteredListings.length ? "divide-y divide-gray-200 overflow-hidden rounded-3xl border border-gray-200 bg-white" : ""}
       >
         {filteredListings.length === 0 ? (
           <div className="text-center py-16 bg-white rounded-3xl border border-gray-100 shadow-sm">
             <Icon icon="lucide:package-open" className="mx-auto w-12 h-12 text-gray-300 mb-3" />
-            <h3 className="text-gray-800 font-semibold text-base">No listings found</h3>
+            <h3 className="text-gray-800 font-semibold text-base">No listings to show</h3>
             <p className="text-gray-400 text-xs mt-1">
               {searchTerm || filter !== "All"
                 ? "No produce listings match your filter or search."
@@ -300,30 +295,16 @@ const FarmersListings = () => {
         ) : (
           filteredListings.map((item) => (
             <motion.div key={item.id} variants={cardVariants} layout>
-              <FarmersListingCard
-                id={item.id}
-                image={item.image}
-                quantityHeader="quantity"
-                quantity={item.quantity}
-                priceHeader="price"
-                price={item.price}
-                prodHeader="product"
-                prod={item.prod}
-                offersHeader="offers"
-                offers={item.offers || 0}
-                statusHeader="status"
-                status={item.status}
-                onRemove={() => handleRemoveListing(item.id)}
-              />
+              <FarmersListingCard listing={item} onRemove={() => handleRemoveListing(item.id)} />
             </motion.div>
           ))
         )}
       </motion.div>
 
-      {/* Add New Produce Modal */}
+      {/* List your produce Modal */}
       <AnimatePresence>
         {showModal && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm overflow-y-auto">
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60  overflow-y-auto">
             <motion.div
               initial={{ opacity: 0, scale: 0.95, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -334,9 +315,9 @@ const FarmersListings = () => {
               {/* Modal Header */}
               <div className="flex items-center justify-between border-b border-gray-100 pb-4">
                 <div>
-                  <h2 className="text-lg font-bold text-gray-900">Add New Produce</h2>
-                  <p className="text-xs text-gray-400 font-inter mt-0.5">
-                    Fill in produce specifications for buyer marketplace indexing.
+                  <h2 className="text-2xl font-bold">List your produce</h2>
+                  <p className="text-xs text-gray-400 mt-0.5">
+                    Buyers will see these details on the market.
                   </p>
                 </div>
                 <button
@@ -357,9 +338,9 @@ const FarmersListings = () => {
                 {/* Row 1: Product Selection & Quantity */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <label className="block mb-1.5 font-medium text-gray-600">Product Name</label>
+                    <label className="block mb-1.5 text-sm font-medium text-ink">Product Name</label>
                     <select
-                      className="w-full bg-slate-50 border border-gray-200 rounded-2xl py-3 px-3.5 text-xs text-gray-800 focus:outline-none focus:border-[#3D8236] transition-all"
+                      className="w-full bg-white border border-gray-300 rounded-2xl py-3 px-3.5 text-base text-gray-800 focus:outline-none focus:border-brand transition-all"
                       value={newProduct.product}
                       onChange={(e) => handleProductChange(e.target.value)}
                     >
@@ -371,12 +352,12 @@ const FarmersListings = () => {
                       ))}
                     </select>
                     {errors.product && (
-                      <p className="text-red-500 text-[11px] mt-1 font-normal">{errors.product}</p>
+                      <p className="text-red-500 text-xs mt-1 font-normal">{errors.product}</p>
                     )}
                   </div>
 
                   <div>
-                    <label className="block mb-1.5 font-medium text-gray-600">Quantity</label>
+                    <label className="block mb-1.5 text-sm font-medium text-ink">Quantity</label>
                     <div className="relative">
                       <input
                         type="number"
@@ -387,14 +368,14 @@ const FarmersListings = () => {
                         onChange={(e) =>
                           setNewProduct({ ...newProduct, quantity: e.target.value })
                         }
-                        className="w-full bg-slate-50 border border-gray-200 rounded-2xl py-3 pl-3.5 pr-14 text-xs text-gray-800 focus:outline-none focus:border-[#3D8236] transition-all"
+                        className="w-full bg-white border border-gray-300 rounded-2xl py-3 pl-3.5 pr-14 text-base text-gray-800 focus:outline-none focus:border-brand transition-all"
                       />
-                      <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 font-semibold uppercase text-[10px]">
+                      <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 font-semibold text-xs">
                         {newProduct.defaultQuantity?.split(" ")[1] || "kg"}
                       </span>
                     </div>
                     {errors.quantity && (
-                      <p className="text-red-500 text-[11px] mt-1 font-normal">{errors.quantity}</p>
+                      <p className="text-red-500 text-xs mt-1 font-normal">{errors.quantity}</p>
                     )}
                   </div>
                 </div>
@@ -402,7 +383,7 @@ const FarmersListings = () => {
                 {/* Row 2: Price & Harvest Date */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <label className="block mb-1.5 font-medium text-gray-600">Price (₦ per unit)</label>
+                    <label className="block mb-1.5 text-sm font-medium text-ink">Price (₦ per unit)</label>
                     <input
                       type="text"
                       placeholder={newProduct.price || "e.g. 1500"}
@@ -410,32 +391,32 @@ const FarmersListings = () => {
                       onChange={(e) =>
                         setNewProduct({ ...newProduct, price: e.target.value })
                       }
-                      className="w-full bg-slate-50 border border-gray-200 rounded-2xl py-3 px-3.5 text-xs text-gray-800 focus:outline-none focus:border-[#3D8236] transition-all"
+                      className="w-full bg-white border border-gray-300 rounded-2xl py-3 px-3.5 text-base text-gray-800 focus:outline-none focus:border-brand transition-all"
                     />
                     {errors.price && (
-                      <p className="text-red-500 text-[11px] mt-1 font-normal">{errors.price}</p>
+                      <p className="text-red-500 text-xs mt-1 font-normal">{errors.price}</p>
                     )}
                   </div>
 
                   <div>
-                    <label className="block mb-1.5 font-medium text-gray-600">Harvest Date</label>
+                    <label className="block mb-1.5 text-sm font-medium text-ink">Harvest Date</label>
                     <input
                       type="date"
                       value={newProduct.harvestDate}
                       onChange={(e) =>
                         setNewProduct({ ...newProduct, harvestDate: e.target.value })
                       }
-                      className="w-full bg-slate-50 border border-gray-200 rounded-2xl py-3 px-3.5 text-xs text-gray-800 focus:outline-none focus:border-[#3D8236] transition-all"
+                      className="w-full bg-white border border-gray-300 rounded-2xl py-3 px-3.5 text-base text-gray-800 focus:outline-none focus:border-brand transition-all"
                     />
                     {errors.harvestDate && (
-                      <p className="text-red-500 text-[11px] mt-1 font-normal">{errors.harvestDate}</p>
+                      <p className="text-red-500 text-xs mt-1 font-normal">{errors.harvestDate}</p>
                     )}
                   </div>
                 </div>
 
                 {/* Description */}
                 <div>
-                  <label className="block mb-1.5 font-medium text-gray-600">Description</label>
+                  <label className="block mb-1.5 text-sm font-medium text-ink">Description</label>
                   <textarea
                     rows={3}
                     placeholder="Provide additional details regarding produce freshness, organic certifications..."
@@ -443,23 +424,23 @@ const FarmersListings = () => {
                     onChange={(e) =>
                       setNewProduct({ ...newProduct, description: e.target.value })
                     }
-                    className="w-full bg-slate-50 border border-gray-200 rounded-2xl p-3.5 text-xs text-gray-800 focus:outline-none focus:border-[#3D8236] transition-all resize-none"
+                    className="w-full bg-white border border-gray-300 rounded-2xl p-3.5 text-base text-gray-800 focus:outline-none focus:border-brand transition-all resize-none"
                   />
                   {errors.description && (
-                    <p className="text-red-500 text-[11px] mt-1 font-normal">{errors.description}</p>
+                    <p className="text-red-500 text-xs mt-1 font-normal">{errors.description}</p>
                   )}
                 </div>
 
                 {/* Row 3: Tier & Image Upload */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
                   <div>
-                    <label className="block mb-1.5 font-medium text-gray-600">Batch Grade / Tier</label>
+                    <label className="block mb-1.5 text-sm font-medium text-ink">Batch Grade / Tier</label>
                     <select
                       value={newProduct.tier}
                       onChange={(e) =>
                         setNewProduct({ ...newProduct, tier: e.target.value })
                       }
-                      className="w-full bg-slate-50 border border-gray-200 rounded-2xl py-3 px-3.5 text-xs text-gray-800 focus:outline-none focus:border-[#3D8236] transition-all"
+                      className="w-full bg-white border border-gray-300 rounded-2xl py-3 px-3.5 text-base text-gray-800 focus:outline-none focus:border-brand transition-all"
                     >
                       <option value="Large">Large Grade</option>
                       <option value="Medium">Medium Grade</option>
@@ -468,8 +449,8 @@ const FarmersListings = () => {
                   </div>
 
                   <div>
-                    <label className="block mb-1.5 font-medium text-gray-600">Produce Image</label>
-                    <div className="relative border-2 border-dashed border-gray-200 hover:border-[#3D8236] rounded-2xl p-4 text-center bg-slate-50/50 transition-all">
+                    <label className="block mb-1.5 text-sm font-medium text-ink">Produce Image</label>
+                    <div className="relative border-2 border-dashed border-gray-200 hover:border-brand rounded-2xl p-4 text-center bg-slate-50/50 transition-all">
                       <input
                         type="file"
                         accept="image/*"
@@ -483,7 +464,7 @@ const FarmersListings = () => {
                         }}
                       />
                       <Icon icon="ri:image-add-line" className="mx-auto w-6 h-6 text-gray-400 mb-1" />
-                      <p className="text-[11px] text-gray-500 font-normal">
+                      <p className="text-xs text-gray-500 font-normal">
                         Click or drag photo to upload
                       </p>
                     </div>
@@ -520,7 +501,7 @@ const FarmersListings = () => {
                     setShowModal(false);
                     resetForm();
                   }}
-                  className="px-5 py-2.5 rounded-2xl border border-gray-200 text-gray-600 hover:bg-slate-50 text-xs font-semibold transition-all"
+                  className="px-5 py-2.5 rounded-2xl border border-gray-200 text-gray-600 hover:bg-slate-50 text-sm font-semibold transition-all"
                 >
                   Cancel
                 </button>
@@ -530,8 +511,8 @@ const FarmersListings = () => {
                   type="button"
                   disabled={isLoading}
                   onClick={handleAddListing}
-                  className={`px-6 py-2.5 rounded-2xl text-white text-xs font-semibold shadow-md shadow-[#3D8236]/20 flex items-center justify-center gap-2 transition-all ${
-                    isLoading ? "bg-gray-400 cursor-not-allowed" : "bg-[#3D8236] hover:bg-[#2c7125]"
+                  className={`px-6 py-2.5 rounded-2xl text-white text-xs font-semibold flex items-center justify-center gap-2 transition-all ${
+                    isLoading ? "bg-gray-400 cursor-not-allowed" : "bg-brand hover:bg-brand-dark"
                   }`}
                 >
                   {isLoading && (

@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { api } from "./dataService";
+import { filterListings } from "./listingView";
 import { subscribe } from "./backendManager";
 
 const CACHE_KEY = "fwan_listings";
@@ -49,4 +50,28 @@ export function useListings() {
   }, [reload]);
 
   return { ...state, wakingUp, reload };
+}
+
+/** Listings plus the search, produce filter and sort order used to browse them. */
+export function useListingBrowser(initialSearch = "") {
+  const state = useListings();
+  const { listings } = state;
+  const [search, setSearch] = useState(initialSearch);
+  const [product, setProduct] = useState("");
+  const [sort, setSort] = useState("newest");
+
+  const products = useMemo(() => {
+    const names = new Map(listings.filter((item) => item.prod).map((item) => [item.prod.toLowerCase(), item.prod]));
+    return [...names.values()].sort((a, b) => a.localeCompare(b));
+  }, [listings]);
+  const results = useMemo(
+    () => filterListings(listings, { search, product, sort }),
+    [listings, search, product, sort],
+  );
+  const clear = () => {
+    setSearch("");
+    setProduct("");
+  };
+
+  return { ...state, search, setSearch, product, setProduct, sort, setSort, products, results, clear };
 }
