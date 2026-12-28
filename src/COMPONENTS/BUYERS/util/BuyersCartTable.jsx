@@ -104,7 +104,7 @@ const BuyersCartTable = ({
   const renderProviderActions = () => {
     if (!activeProvider.startsWith("express")) return null;
     return (
-      <div className="mt-2 flex flex-wrap justify-end gap-2">
+      <div className={`mt-2 flex flex-wrap gap-2 ${isMobile ? "justify-end" : ""}`}>
         {(status === "Countered" || status === "Counter-offered" || offer.counterOfferPrice) && (
           <button type="button" onClick={() => onAcceptCounter?.(offer)} className="rounded-lg border border-emerald-200 min-h-10 px-3 text-sm font-medium text-emerald-700">
             Accept counter

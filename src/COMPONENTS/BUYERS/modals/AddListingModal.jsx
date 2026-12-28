@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from "react";
 import Star from "../../../assets/img/star.png";
 import { Icon } from "@iconify/react";
 import Logo from "../../../assets/img/fwan.png";
+import ProducePhoto from "../../GENERAL-UTILITY/ProducePhoto";
 import MakeOffer from "../modals/MakeOffer";
 import { useAuth } from "../../../context/HybridAuthContext";
 import { api } from "../../../services/dataService";
@@ -143,12 +144,8 @@ const AddListingModal = ({ onClose, onMakeOffer, product }) => {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             
             {/* Product Image */}
-            <div className="lg:col-span-5 rounded-2xl overflow-hidden bg-slate-50 border border-gray-100 h-[320px]">
-              <img
-                src={listingPhoto(product).src || Logo}
-                alt={product?.name || "Product"}
-                className={`w-full h-full ${listingPhoto(product).src ? "object-cover" : "object-contain p-16 opacity-40"}`}
-              />
+            <div className="lg:col-span-5">
+              <ProducePhoto src={listingPhoto(product).src} className="h-56 w-full lg:h-80" />
             </div>
 
             {/* Product Details */}

@@ -4,7 +4,7 @@ import { getBackendState, subscribe } from "../services/backendManager";
 import { getToken } from "../services/api";
 
 const labels = {
-  "express-primary": "Online (Server)",
+  "express-primary": "Online",
   "express-offline": "Offline demo server",
   firebase: "Backup (Firebase)",
   none: "No connection",

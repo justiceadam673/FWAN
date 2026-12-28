@@ -115,7 +115,7 @@ const BuyersTracking = () => {
       {/* Header Banner */}
       <motion.div
         variants={itemVariants}
-        className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 rounded-3xl border border-gray-100 shadow-sm"
+        className="flex flex-col sm:flex-row sm:items-center justify-between gap-4"
       >
         <div>
           <h1 className="text-[28px] leading-tight font-bold md:text-4xl">Track your delivery</h1>
