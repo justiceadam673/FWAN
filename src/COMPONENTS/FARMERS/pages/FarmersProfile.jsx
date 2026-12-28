@@ -373,7 +373,7 @@ const FarmersProfile = () => {
 
             <div className="w-full pt-6 border-t border-gray-200/60 mt-6 text-center">
               <span className="inline-block bg-[#3D8236]/10 text-[#3D8236] text-[11px] font-bold px-3 py-1 rounded-full">
-                Verified Farmer 🌱
+                Farmer 🌱
               </span>
             </div>
 
