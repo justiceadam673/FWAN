@@ -16,29 +16,29 @@ const FarmersHistoryTable = ({ offer, status, isMobile }) => {
     date?.toDate?.().toLocaleDateString() || "Invalid or Missing Date";
 
   return isMobile ? (
-    <div className='bg-white text-[#888888] p-4 rounded-lg shadow-md border mb-2'>
+    <div className='bg-white text-gray-500 p-4 rounded-lg shadow-md border mb-2'>
       <p>
         <strong>Buyer:</strong> <span>{buyerName}</span>
       </p>
       <p>
         <strong>Product:</strong>{" "}
-        <span className='text-[#69B645]'>{product}</span>
+        <span className='text-brand'>{product}</span>
       </p>
       <p>
         <strong>Quantity:</strong>{" "}
-        <span className='text-[#69B645]'>{quantity} kg</span>
+        <span className='text-brand'>{quantity} {offer.unit || ""}</span>
       </p>
       <p>
         <strong>Price Offered:</strong>{" "}
-        <span className='text-[#69B645]'>{formatCurrency(priceOffered)}</span>
+        <span className='text-brand'>{formatCurrency(priceOffered)}</span>
       </p>
       <p>
         <strong>Total Value:</strong>{" "}
-        <span className='text-[#69B645]'>{formatCurrency(totalValue)}</span>
+        <span className='text-brand'>{formatCurrency(totalValue)}</span>
       </p>
       <p>
         <strong>Date:</strong>{" "}
-        <span className='text-[#69B645]'>{displayDate}</span>
+        <span className='text-brand'>{displayDate}</span>
       </p>
       <p
         className={`font-semibold ${
@@ -56,12 +56,12 @@ const FarmersHistoryTable = ({ offer, status, isMobile }) => {
     <tr className='bg-gray-50'>
       <td className='p-2'>{id}</td>
       <td className='p-2'>{buyerName}</td>
-      <td className='p-2 text-[#69B645]'>{product}</td>
-      <td className='p-2 text-[#69B645]'>{quantity} kg</td>
-      <td className='p-2 text-[#69B645]'>{formatCurrency(priceOffered)}</td>
-      <td className='p-2 text-[#69B645]'>{formatCurrency(totalValue)}</td>
-      <td className='p-2 text-[#69B645]'>{displayDate}</td>
-      <td className='p-2 text-[#69B645]'>
+      <td className='p-2 text-brand'>{product}</td>
+      <td className='p-2 text-brand'>{quantity} {offer.unit || ""}</td>
+      <td className='p-2 text-brand'>{formatCurrency(priceOffered)}</td>
+      <td className='p-2 text-brand'>{formatCurrency(totalValue)}</td>
+      <td className='p-2 text-brand'>{displayDate}</td>
+      <td className='p-2 text-brand'>
         <span
           className={`font-semibold ${
             status === "Accepted"

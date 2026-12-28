@@ -1,19 +1,12 @@
+import "leaflet/dist/leaflet.css";
 import React, { useEffect, useState } from "react";
 import { MapContainer, TileLayer, Marker, Popup } from "react-leaflet";
 import { useParams } from "react-router-dom";
 import { subscribeLiveData } from "../../../services/dataService";
 import "leaflet/dist/leaflet.css";
-import L from "leaflet";
+import { destinationIcon, startIcon, vehicleIcon } from "../../../services/mapIcons";
 import { Icon } from "@iconify/react";
 import { motion, AnimatePresence } from "framer-motion";
-
-// Custom Vehicle Leaflet Marker
-const carIcon = new L.Icon({
-  iconUrl: "https://cdn-icons-png.flaticon.com/512/744/744465.png",
-  iconSize: [36, 36],
-  iconAnchor: [18, 18],
-  popupAnchor: [0, -18],
-});
 
 const BuyersTracking = () => {
   const { orderId } = useParams();
@@ -117,55 +110,60 @@ const BuyersTracking = () => {
       variants={containerVariants}
       initial="hidden"
       animate="visible"
-      className="w-full max-w-7xl mx-auto space-y-6 font-[Poppins] p-4 md:p-8"
+      className="w-full max-w-7xl mx-auto space-y-6"
     >
       {/* Header Banner */}
       <motion.div
         variants={itemVariants}
-        className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 rounded-3xl border border-gray-100 shadow-sm"
+        className="flex flex-col sm:flex-row sm:items-center justify-between gap-4"
       >
         <div>
-          <div className="flex items-center gap-2 mb-1">
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
-            <span className="text-xs font-semibold text-[#3D8236] uppercase tracking-wider">
-              Live Order Tracker
-            </span>
-          </div>
-          <h1 className="text-xl font-bold text-gray-900">Delivery Status</h1>
-          <p className="text-xs text-gray-500 font-inter mt-0.5">
-            Real-time GPS tracking for farm produce shipments.
+          <h1 className="text-[28px] leading-tight font-bold md:text-4xl">Track your delivery</h1>
+          <p className="mt-1 text-base text-gray-600">
+            See where your order is right now.
           </p>
         </div>
 
-        <div className="flex items-center gap-2 self-start sm:self-auto bg-slate-50 px-4 py-2.5 rounded-2xl border border-gray-100">
-          <Icon icon="lucide:truck" className="text-[#3D8236]" width={20} height={20} />
+        <div className={`${trip ? "flex" : "hidden"} items-center gap-2 self-start sm:self-auto bg-white px-4 py-2.5 rounded-2xl border border-gray-100`}>
+          <Icon icon="lucide:truck" className="text-brand" width={20} height={20} />
           <span className="text-xs font-bold text-gray-800">
             {trip?.status || (progressPercent >= 100 ? "Delivered" : trip ? "In Transit" : "Waiting for dispatch")}
           </span>
-          <span className="rounded-full bg-white px-2.5 py-1 text-[10px] font-semibold text-gray-600">
+          <span className="rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-gray-600">
             {trip?.source === "gps" ? "Live GPS" : trip?.source === "simulated" ? "Demo route" : "Waiting for dispatch"}
           </span>
         </div>
       </motion.div>
 
+      {error && <p role="alert" className="text-red-700">{error}</p>}
+
+      {!trip && (
+        <div className="rounded-3xl border border-gray-200 bg-white px-6 py-16 text-center">
+          <Icon icon="lucide:truck" width={44} height={44} className="mx-auto text-brand" />
+          <p className="mt-4 text-lg font-semibold">Nothing is on the road yet</p>
+          <p className="mt-1 text-gray-600">Your order shows here once the farmer sends it.</p>
+        </div>
+      )}
+
+      {trip && (
+      <>
       {/* Map & Live Progress Card */}
       <motion.div
         variants={itemVariants}
         className="bg-white p-6 rounded-3xl border border-gray-100 shadow-sm space-y-6"
       >
-        {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
         <div className="flex justify-between items-center">
           <h2 className="text-base font-bold text-gray-900 flex items-center gap-2">
-            <Icon icon="lucide:map-pin" className="text-[#3D8236]" width={20} height={20} />
-            <span>Route Map</span>
+            <Icon icon="lucide:map-pin" className="text-brand" width={20} height={20} />
+            <span>Route</span>
           </h2>
-          <span className="text-xs font-semibold text-gray-500 font-inter">
-            {progressPercent.toFixed(0)}% Completed
+          <span className="text-xs font-semibold text-gray-500">
+            {progressPercent.toFixed(0)}% of the way
           </span>
         </div>
 
         {/* Leaflet Map Container */}
-        <div className="h-[320px] w-full rounded-2xl overflow-hidden border border-gray-100 shadow-inner z-0">
+        <div className="h-[320px] w-full rounded-2xl overflow-hidden border border-gray-100 isolate">
           <MapContainer
             center={[origin.lat, origin.lng]}
             zoom={13}
@@ -178,19 +176,19 @@ const BuyersTracking = () => {
             />
             
             {/* Origin Marker */}
-            <Marker position={[origin.lat, origin.lng]}>
+            <Marker position={[origin.lat, origin.lng]} icon={startIcon}>
               <Popup>
-                <div className="font-[Poppins] text-xs font-semibold">
-                  🚀 Start: {origin.name}
+                <div className=" text-xs font-semibold">
+                  Start: {origin.name}
                 </div>
               </Popup>
             </Marker>
 
             {/* Destination Marker */}
-            <Marker position={[destination.lat, destination.lng]}>
+            <Marker position={[destination.lat, destination.lng]} icon={destinationIcon}>
               <Popup>
-                <div className="font-[Poppins] text-xs font-semibold">
-                  🏁 Destination: {destination.name}
+                <div className=" text-xs font-semibold">
+                  Destination: {destination.name}
                 </div>
               </Popup>
             </Marker>
@@ -199,11 +197,11 @@ const BuyersTracking = () => {
             {vehicleLocation && (
               <Marker
                 position={[vehicleLocation.lat, vehicleLocation.lng]}
-                icon={carIcon}
+                icon={vehicleIcon}
               >
                 <Popup>
-                  <div className="font-[Poppins] text-xs font-bold text-[#3D8236]">
-                    🚚 Delivery Vehicle Active Location
+                  <div className=" text-xs font-bold text-brand">
+                    The delivery is here
                   </div>
                 </Popup>
               </Marker>
@@ -220,7 +218,7 @@ const BuyersTracking = () => {
             </div>
             <div className="flex items-center gap-1.5 text-right">
               <span>{destination.name}</span>
-              <span className="w-2 h-2 rounded-full bg-blue-500" />
+              <span className="w-2 h-2 rounded-full bg-orange-700" />
             </div>
           </div>
 
@@ -230,7 +228,7 @@ const BuyersTracking = () => {
               initial={{ width: 0 }}
               animate={{ width: `${progressPercent}%` }}
               transition={{ duration: 0.8, ease: "easeOut" }}
-              className="h-full bg-gradient-to-r from-[#3D8236] to-emerald-500 rounded-full"
+              className="h-full bg-brand rounded-full"
             />
             <motion.div
               initial={{ left: 0 }}
@@ -238,17 +236,13 @@ const BuyersTracking = () => {
               transition={{ duration: 0.8, ease: "easeOut" }}
               className="absolute -top-3 z-10 bg-white p-1 rounded-full shadow-md border border-gray-100"
             >
-              <img
-                src="https://cdn-icons-png.flaticon.com/512/744/744465.png"
-                alt="Truck Icon"
-                className="w-5 h-5"
-              />
+              <Icon icon="lucide:truck" width={18} height={18} className="text-brand-dark" />
             </motion.div>
           </div>
         </div>
       </motion.div>
 
-      {/* Products In Transit Section */}
+      {/* On this delivery Section */}
       <motion.div
         variants={itemVariants}
         className="bg-white p-6 rounded-3xl border border-gray-100 shadow-sm space-y-4"
@@ -256,21 +250,18 @@ const BuyersTracking = () => {
         <div className="flex items-center justify-between">
           <div>
             <h3 className="text-base font-bold text-gray-900">
-              Products In Transit
+              On this delivery
             </h3>
-            <p className="text-xs text-gray-500 font-inter mt-0.5">
-              Items currently being transported in vehicle-001.
-            </p>
           </div>
-          <span className="text-xs font-semibold text-[#3D8236] bg-[#3D8236]/10 px-3 py-1 rounded-full">
-            {products.length} Items
+          <span className="text-xs font-semibold text-brand bg-brand/10 px-3 py-1 rounded-full">
+            {products.length} {products.length === 1 ? "item" : "items"}
           </span>
         </div>
 
         {/* Desktop Table View */}
         <div className="hidden md:block overflow-x-auto rounded-2xl border border-gray-100">
           <table className="w-full text-left text-sm">
-            <thead className="bg-slate-50 text-gray-500 font-semibold uppercase tracking-wider text-[11px] border-b border-gray-100">
+            <thead className="bg-slate-50 text-gray-500 font-semibold text-xs border-b border-gray-100">
               <tr>
                 <th className="p-4 pl-6">Order ID</th>
                 <th className="p-4">Product</th>
@@ -283,21 +274,21 @@ const BuyersTracking = () => {
             <tbody className="divide-y divide-gray-100">
               {products.map((prod, idx) => (
                 <tr key={idx} className="hover:bg-slate-50 transition-colors">
-                  <td className="p-4 pl-6 font-bold text-xs text-[#3D8236]">
-                    {prod.orderId || "OID-001"}
+                  <td className="p-4 pl-6 font-bold text-xs text-brand">
+                    {prod.orderId || "—"}
                   </td>
                   <td className="p-4 font-bold text-gray-900">{prod.product}</td>
                   <td className="p-4 text-xs font-medium text-gray-600">
                     {(prod.farmer || "Local Farm").split("@")[0]}
                   </td>
                   <td className="p-4 text-xs font-semibold text-gray-700">
-                    {prod.quantity} kg
+                    {prod.quantity} {prod.unit || ""}
                   </td>
-                  <td className="p-4 text-sm font-bold text-[#3D8236]">
+                  <td className="p-4 text-sm font-bold text-brand">
                     ₦{parseFloat(prod.totalPrice || 0).toLocaleString("en-NG")}
                   </td>
-                  <td className="p-4 pr-6 text-xs text-gray-500 font-inter">
-                    {prod.date || "Today"}
+                  <td className="p-4 pr-6 text-xs text-gray-500">
+                    {prod.date || "—"}
                   </td>
                 </tr>
               ))}
@@ -318,13 +309,13 @@ const BuyersTracking = () => {
             {products.map((prod, idx) => (
               <motion.div
                 key={idx}
-                whileHover={{ y: -2 }}
+                
                 className="bg-slate-50 p-4 rounded-2xl border border-gray-100 space-y-2 text-xs"
               >
                 <div className="flex justify-between items-start">
                   <h4 className="font-bold text-gray-900 text-sm">{prod.product}</h4>
-                  <span className="bg-[#3D8236]/10 text-[#3D8236] font-bold px-2 py-0.5 rounded-full text-[10px]">
-                    {prod.orderId || "OID-001"}
+                  <span className="bg-brand/10 text-brand font-bold px-2 py-0.5 rounded-full text-xs">
+                    {prod.orderId || "—"}
                   </span>
                 </div>
 
@@ -335,17 +326,17 @@ const BuyersTracking = () => {
                   </div>
                   <div>
                     <span>Quantity:</span>
-                    <p className="font-semibold text-gray-800">{prod.quantity} kg</p>
+                    <p className="font-semibold text-gray-800">{prod.quantity} {prod.unit || ""}</p>
                   </div>
                   <div>
                     <span>Total Price:</span>
-                    <p className="font-bold text-[#3D8236]">
+                    <p className="font-bold text-brand">
                       ₦{parseFloat(prod.totalPrice || 0).toLocaleString("en-NG")}
                     </p>
                   </div>
                   <div>
                     <span>Dispatch Date:</span>
-                    <p className="font-medium text-gray-700">{prod.date || "Today"}</p>
+                    <p className="font-medium text-gray-700">{prod.date || "—"}</p>
                   </div>
                 </div>
               </motion.div>
@@ -353,6 +344,8 @@ const BuyersTracking = () => {
           </AnimatePresence>
         </div>
       </motion.div>
+      </>
+      )}
     </motion.main>
   );
 };

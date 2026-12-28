@@ -1,240 +1,119 @@
-@import url("https://unpkg.com/leaflet/dist/leaflet.css");
 @import "tailwindcss";
-@import "swiper/css";
-@import "swiper/css/pagination";
 
-/* @import url("https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,100..900;1,100..900&display=swap"); */
-/* @import url("https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap"); */
+/* Fwan's visual system. Change a colour, radius or typeface here and every page follows. */
+@theme {
+  --font-sans: "Poppins", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Kodchasan", "Poppins", ui-sans-serif, sans-serif;
 
-/* body {
-  font-family: "Inter", sans-serif;
-} */
+  --color-brand: #3d8236;
+  --color-brand-dark: #2c6327;
+  --color-brand-soft: #e9f2e4;
+  --color-deep: #12351f;
+  --color-deep-raised: #1d4a2d;
+  --color-maize: #f5bd3d;
+  --color-maize-dark: #e5a71c;
+  --color-ink: #14241a;
+  --color-canvas: #f5f7f1;
 
-/* body {
-  @apply bg-[#EAEAEA];
-} */
+  /* Greys lean slightly green so they sit well beside the brand colour. */
+  --color-gray-50: #f7f9f4;
+  --color-gray-100: #e8ede3;
+  --color-gray-200: #d9e0d3;
+  --color-gray-300: #bfc9b9;
+  --color-gray-400: #6f7c6d;
+  --color-gray-500: #5c695b;
+  --color-gray-600: #4a574a;
+  --color-gray-700: #374438;
+  --color-gray-800: #233026;
+  --color-gray-900: #14241a;
+  --color-slate-50: #f5f7f1;
+  --color-slate-100: #e8ede3;
+  --color-slate-900: #12351f;
 
-.poppins-thin {
-  font-family: "Poppins", sans-serif;
-  font-weight: 100;
-  font-style: normal;
+  --color-emerald-50: #e9f2e4;
+  --color-emerald-100: #d3e5cb;
+  --color-emerald-200: #b2d2a6;
+  --color-emerald-500: #4f9a46;
+  --color-emerald-600: #3d8236;
+  --color-emerald-700: #2c6327;
+
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.5;
+
+  --radius-xl: 0.625rem;
+  --radius-2xl: 0.75rem;
+  --radius-3xl: 1rem;
+
+  --shadow-sm: none;
+  --shadow-md: 0 2px 8px rgb(18 53 31 / 0.08);
+  --shadow-lg: 0 8px 24px rgb(18 53 31 / 0.1);
+  --shadow-xl: 0 12px 32px rgb(18 53 31 / 0.12);
+  --shadow-2xl: 0 24px 64px rgb(18 53 31 / 0.22);
 }
 
-.poppins-extralight {
-  font-family: "Poppins", sans-serif;
-  font-weight: 200;
-  font-style: normal;
+@layer base {
+  body {
+    @apply bg-white font-sans text-ink antialiased;
+  }
+
+  h1,
+  h2 {
+    @apply font-display text-balance;
+  }
+
+  button,
+  select,
+  label[for] {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+
+  table {
+    font-variant-numeric: tabular-nums;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-maize);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
 }
 
-.poppins-light {
-  font-family: "Poppins", sans-serif;
-  font-weight: 300;
-  font-style: normal;
+@utility btn {
+  @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-6 text-center font-medium transition-colors disabled:opacity-60;
 }
 
-.poppins-regular {
-  font-family: "Poppins", sans-serif;
-  font-weight: 400;
-  font-style: normal;
+@utility btn-primary {
+  @apply btn bg-brand text-white hover:bg-brand-dark;
 }
 
-.poppins-medium {
-  font-family: "Poppins", sans-serif;
-  font-weight: 500;
-  font-style: normal;
+@utility btn-maize {
+  @apply btn bg-maize text-ink hover:bg-maize-dark;
 }
 
-.poppins-semibold {
-  font-family: "Poppins", sans-serif;
-  font-weight: 600;
-  font-style: normal;
+@utility btn-outline {
+  @apply btn border border-gray-300 bg-white text-ink hover:border-brand hover:text-brand-dark;
 }
 
-.poppins-bold {
-  font-family: "Poppins", sans-serif;
-  font-weight: 700;
-  font-style: normal;
+@utility field {
+  @apply h-12 w-full rounded-xl border border-gray-300 bg-white px-4 text-base text-ink outline-none placeholder:text-gray-400 focus:border-brand focus:ring-3 focus:ring-brand/20;
 }
 
-.poppins-extrabold {
-  font-family: "Poppins", sans-serif;
-  font-weight: 800;
-  font-style: normal;
+@utility shell {
+  @apply mx-auto w-full max-w-[1240px] px-5 md:px-10;
 }
 
-.poppins-black {
-  font-family: "Poppins", sans-serif;
-  font-weight: 900;
-  font-style: normal;
-}
-
-.poppins-thin-italic {
-  font-family: "Poppins", sans-serif;
-  font-weight: 100;
-  font-style: italic;
-}
-
-.poppins-extralight-italic {
-  font-family: "Poppins", sans-serif;
-  font-weight: 200;
-  font-style: italic;
-}
-
-.poppins-light-italic {
-  font-family: "Poppins", sans-serif;
-  font-weight: 300;
-  font-style: italic;
-}
-
-.poppins-regular-italic {
-  font-family: "Poppins", sans-serif;
-  font-weight: 400;
-  font-style: italic;
-}
-
-.poppins-medium-italic {
-  font-family: "Poppins", sans-serif;
-  font-weight: 500;
-  font-style: italic;
-}
-
-.poppins-semibold-italic {
-  font-family: "Poppins", sans-serif;
-  font-weight: 600;
-  font-style: italic;
-}
-
-.poppins-bold-italic {
-  font-family: "Poppins", sans-serif;
-  font-weight: 700;
-  font-style: italic;
-}
-
-.poppins-extrabold-italic {
-  font-family: "Poppins", sans-serif;
-  font-weight: 800;
-  font-style: italic;
-}
-
-.poppins-black-italic {
-  font-family: "Poppins", sans-serif;
-  font-weight: 900;
-  font-style: italic;
-}
-
-.kodchasan-thin {
-  font-family: "Kodchasan", sans-serif;
-  font-weight: 100;
-  font-style: normal;
-}
-
-.kodchasan-extralight {
-  font-family: "Kodchasan", sans-serif;
-  font-weight: 200;
-  font-style: normal;
-}
-
-.kodchasan-light {
-  font-family: "Kodchasan", sans-serif;
-  font-weight: 300;
-  font-style: normal;
-}
-
-.kodchasan-regular {
-  font-family: "Kodchasan", sans-serif;
-  font-weight: 400;
-  font-style: normal;
-}
-
-.kodchasan-medium {
-  font-family: "Kodchasan", sans-serif;
-  font-weight: 500;
-  font-style: normal;
-}
-
-.kodchasan-semibold {
-  font-family: "Kodchasan", sans-serif;
-  font-weight: 600;
-  font-style: normal;
-}
-
-.kodchasan-bold {
-  font-family: "Kodchasan", sans-serif;
-  font-weight: 700;
-  font-style: normal;
-}
-
-.kodchasan-extrabold {
-  font-family: "Kodchasan", sans-serif;
-  font-weight: 800;
-  font-style: normal;
-}
-
-.kodchasan-black {
-  font-family: "Kodchasan", sans-serif;
-  font-weight: 900;
-  font-style: normal;
-}
-
-.kodchasan-thin-italic {
-  font-family: "Kodchasan", sans-serif;
-  font-weight: 100;
-  font-style: italic;
-}
-
-.kodchasan-extralight-italic {
-  font-family: "Kodchasan", sans-serif;
-  font-weight: 200;
-  font-style: italic;
-}
-
-.kodchasan-light-italic {
-  font-family: "Kodchasan", sans-serif;
-  font-weight: 300;
-  font-style: italic;
-}
-
-.kodchasan-regular-italic {
-  font-family: "Kodchasan", sans-serif;
-  font-weight: 400;
-  font-style: italic;
-}
-
-.kodchasan-medium-italic {
-  font-family: "Kodchasan", sans-serif;
-  font-weight: 500;
-  font-style: italic;
-}
-
-.kodchasan-semibold-italic {
-  font-family: "Kodchasan", sans-serif;
-  font-weight: 600;
-  font-style: italic;
-}
-
-.kodchasan-bold-italic {
-  font-family: "Kodchasan", sans-serif;
-  font-weight: 700;
-  font-style: italic;
-}
-
-.kodchasan-extrabold-italic {
-  font-family: "Kodchasan", sans-serif;
-  font-weight: 800;
-  font-style: italic;
-}
-
-.kodchasan-black-italic {
-  font-family: "Kodchasan", sans-serif;
-  font-weight: 900;
-  font-style: italic;
-}
-
-body {
-  font-family: "Poppins", sans-serif;
-  /* @apply bg-[#EAEAEA]; */
-}
-
-* {
-  /* outline: 1px solid red; */
+@utility no-scrollbar {
+  scrollbar-width: none;
 }

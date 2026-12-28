@@ -118,7 +118,10 @@ async function invoke(expressCall, firebaseCall, { allowUnauthenticatedFallback 
     return await expressCall();
   } catch (error) {
     if (!canFallback(error)) throw error;
-    await refreshBackend();
+    // Use the backup only when the main server is confirmed down. A slow or
+    // failed request must not move someone to a separate database.
+    const { baseUrl } = await refreshBackend();
+    if (baseUrl) throw error;
     if (stickyProvider === "express" && !hasMatchingFirebaseIdentity()) throw unavailableError();
     if (!allowUnauthenticatedFallback && !hasMatchingFirebaseIdentity()) throw unavailableError();
     return firebaseCall();
@@ -232,6 +235,7 @@ async function expressRegister(data) {
 
 const auth = {
   register: (data) => {
+    setSessionProvider(null);
     const registration = { name: data.name, email: data.email, phone: data.phone, password: data.password, role: data.role };
     return invoke(
       () => expressRegister(registration),
@@ -243,6 +247,7 @@ const auth = {
   },
   login: (email, password, role) => {
     const credentials = typeof email === "object" ? email : { email, password, role };
+    setSessionProvider(null);
     return invoke(
       () => expressLogin({ email: credentials.email, password: credentials.password }, credentials.role || role),
       () => firebase.auth.login(credentials.email, credentials.password, credentials.role || role).then((response) => {
@@ -377,6 +382,20 @@ export const api = {
   health: () => invoke(() => expressApi.health(), async () => ({ provider: "firebase" })),
 };
 
+/**
+ * Ends a backup (Firebase) session left over from an earlier visit once the
+ * main server is reachable. Returns true if someone has to sign in again.
+ */
+export async function leaveBackupSession() {
+  if (getBackendMode() !== "auto" || getBackendOverride() === "firebase") return false;
+  if (sessionProvider() !== "firebase") return false;
+  const { baseUrl } = await refreshBackend();
+  if (!baseUrl || sessionProvider() !== "firebase") return false;
+  setSessionProvider(null);
+  await firebase.auth.logout().catch(() => {});
+  return true;
+}
+
 export const dataService = api;
 export { ApiError, getBackendState, getBackendMode, refreshBackend };
 export const setAuthProvider = setSessionProvider;
@@ -385,7 +404,7 @@ export async function payForOffer(offer, callbacks) {
   try {
     return await invoke(
       () => expressPayForOffer(offer, callbacks),
-      () => firebase.payments.payForOffer(offer, callbacks),
+      () => Promise.reject(new Error("Payments need the main server. Please try again in a few minutes.")),
       { allowUnauthenticatedFallback: false },
     );
   } catch (error) {
@@ -397,6 +416,7 @@ export function subscribeLiveData({ area, args = [], onChange, onOpen } = {}) {
   let activeProvider = getBackendState().activeProvider;
   let unsubscribeProvider = () => {};
   let timer;
+  let connectedTo;
   let stopped = false;
   const fetcher = async () => {
     if (area === "offers") return api.offers.list(...args);
@@ -410,6 +430,9 @@ export function subscribeLiveData({ area, args = [], onChange, onOpen } = {}) {
     try { onChange?.(await fetcher()); } catch (error) { onChange?.(null, error); }
   };
   const connect = (provider) => {
+    const target = `${provider.activeProvider}|${provider.baseUrl || ""}`;
+    if (target === connectedTo) return;
+    connectedTo = target;
     unsubscribeProvider();
     if (timer) window.clearInterval(timer);
     timer = undefined;

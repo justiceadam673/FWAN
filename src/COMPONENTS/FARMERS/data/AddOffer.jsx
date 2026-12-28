@@ -30,7 +30,7 @@ export const addOffer = async () => {
     const offer = {
       buyerName: randomItem(buyerNames),
       product: randomItem(products),
-      quantity: `${quantity} kg`,
+      quantity: `${quantity} {offer.unit || ""}`,
       priceOffered: `₦${price}/kg`,
       totalValue: `₦${parseFloat(total).toLocaleString()}`,
       date: Timestamp.fromDate(date),

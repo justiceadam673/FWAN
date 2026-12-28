@@ -1,67 +1,64 @@
+import { lazy } from "react";
 import {
   createBrowserRouter,
   RouterProvider,
   Route,
   createRoutesFromElements,
 } from "react-router-dom";
+import { Toaster } from "react-hot-toast";
 import { ToastContainer } from "react-toastify";
+import RootLayout from "./layouts/RootLayout";
+import ErrorPage from "./COMPONENTS/GENERAL-UTILITY/ErrorPage";
 import "react-toastify/dist/ReactToastify.css";
-import "leaflet/dist/leaflet.css";
 
-import BuyersSidebarLayout from "./layouts/BuyersSidebarLayout";
 import LandingPage from "./COMPONENTS/LANDING-PAGE/pages/LandingPage";
-import BuyersDashboard from "./COMPONENTS/BUYERS/pages/BuyersDashboard";
-import BuyersCart from "./COMPONENTS/BUYERS/pages/BuyersCart";
-import BuyersTracking from "./COMPONENTS/BUYERS/pages/BuyersTracking";
-import BuyersHistory from "./COMPONENTS/BUYERS/pages/BuyersHistory";
-import BuyersProfile from "./COMPONENTS/BUYERS/pages/BuyersProfile";
 import HeaderFooter from "./layouts/HeaderFooter";
-import Collections from "./COMPONENTS/LANDING-PAGE/pages/Collections";
-import AboutUs from "./COMPONENTS/LANDING-PAGE/pages/AboutUs";
-import ContactUs from "./COMPONENTS/LANDING-PAGE/pages/ContactUs";
-import FarmerSignIn from "./COMPONENTS/AUTH/pages/FarmerSignIn";
-import FarmerSignUp from "./COMPONENTS/AUTH/pages/FarmerSignUp";
-import BuyerSignIn from "./COMPONENTS/AUTH/pages/BuyerSignIn";
-import BuyerSignUp from "./COMPONENTS/AUTH/pages/BuyerSignUp";
-import AuthRole from "./COMPONENTS/AUTH/pages/AuthRole";
-import FarmersSidebarLayout from "./layouts/FarmersSidebarLayout";
-import FarmersDashboard from "./COMPONENTS/FARMERS/pages/FarmersDashboard";
-import FarmersListings from "./COMPONENTS/FARMERS/pages/FarmersListings";
-// import DashBoardLayout from "./layouts/DashBoardLayout";
-import FarmersVerification from "./COMPONENTS/FARMERS/pages/FarmersVerification";
 import ProtectedRoute from "./COMPONENTS/AUTH/ProtectedRoute";
-import FarmersOffers from "./COMPONENTS/FARMERS/pages/FarmersOffers";
-import FarmersHistory from "./COMPONENTS/FARMERS/pages/FarmersHistory";
-import FarmersTracking from "./COMPONENTS/FARMERS/pages/FarmersTracking";
-import FarmersProfile from "./COMPONENTS/FARMERS/pages/FarmersProfile";
-// import AuthRedirect from "./COMPONENTS/AUTH/AuthRedirect";
-import NotificationPage from "./layouts/FarmersNotificationPage";
-import FarmersDashBoardLayout from "./layouts/FarmersDashBoardLayout";
-import BuyersDashBoardLayout from "./layouts/BuyerssDashBoardLayout";
-import BuyersNotificationPage from "./layouts/BuyersNotificationPage";
-import FarmersNotificationPage from "./layouts/FarmersNotificationPage";
-import AdminSignIn from "./COMPONENTS/AUTH/pages/AdminSignIn";
-import AdminLayout from "./layouts/AdminLayout";
-import {
-  AdminListings,
-  AdminOrders,
-  AdminOverview,
-  AdminPayments,
-  AdminPrices,
-  AdminProfile,
-  AdminUsers,
-} from "./COMPONENTS/ADMIN/pages/AdminPages";
+
+const lazyAdmin = (name) => lazy(() => import("./COMPONENTS/ADMIN/pages/AdminPages").then((pages) => ({ default: pages[name] })));
+
+const BuyersSidebarLayout = lazy(() => import("./layouts/BuyersSidebarLayout"));
+const BuyersDashboard = lazy(() => import("./COMPONENTS/BUYERS/pages/BuyersDashboard"));
+const BuyersCart = lazy(() => import("./COMPONENTS/BUYERS/pages/BuyersCart"));
+const BuyersTracking = lazy(() => import("./COMPONENTS/BUYERS/pages/BuyersTracking"));
+const BuyersHistory = lazy(() => import("./COMPONENTS/BUYERS/pages/BuyersHistory"));
+const BuyersProfile = lazy(() => import("./COMPONENTS/BUYERS/pages/BuyersProfile"));
+const Collections = lazy(() => import("./COMPONENTS/LANDING-PAGE/pages/Collections"));
+const AboutUs = lazy(() => import("./COMPONENTS/LANDING-PAGE/pages/AboutUs"));
+const ContactUs = lazy(() => import("./COMPONENTS/LANDING-PAGE/pages/ContactUs"));
+const FarmerSignIn = lazy(() => import("./COMPONENTS/AUTH/pages/FarmerSignIn"));
+const FarmerSignUp = lazy(() => import("./COMPONENTS/AUTH/pages/FarmerSignUp"));
+const BuyerSignIn = lazy(() => import("./COMPONENTS/AUTH/pages/BuyerSignIn"));
+const BuyerSignUp = lazy(() => import("./COMPONENTS/AUTH/pages/BuyerSignUp"));
+const AuthRole = lazy(() => import("./COMPONENTS/AUTH/pages/AuthRole"));
+const FarmersSidebarLayout = lazy(() => import("./layouts/FarmersSidebarLayout"));
+const FarmersDashboard = lazy(() => import("./COMPONENTS/FARMERS/pages/FarmersDashboard"));
+const FarmersListings = lazy(() => import("./COMPONENTS/FARMERS/pages/FarmersListings"));
+const FarmersVerification = lazy(() => import("./COMPONENTS/FARMERS/pages/FarmersVerification"));
+const FarmersOffers = lazy(() => import("./COMPONENTS/FARMERS/pages/FarmersOffers"));
+const FarmersHistory = lazy(() => import("./COMPONENTS/FARMERS/pages/FarmersHistory"));
+const FarmersTracking = lazy(() => import("./COMPONENTS/FARMERS/pages/FarmersTracking"));
+const FarmersProfile = lazy(() => import("./COMPONENTS/FARMERS/pages/FarmersProfile"));
+const NotificationsPage = lazy(() => import("./layouts/NotificationsPage"));
+const AdminSignIn = lazy(() => import("./COMPONENTS/AUTH/pages/AdminSignIn"));
+const AdminLayout = lazy(() => import("./layouts/AdminLayout"));
+const AdminListings = lazyAdmin("AdminListings");
+const AdminOrders = lazyAdmin("AdminOrders");
+const AdminOverview = lazyAdmin("AdminOverview");
+const AdminPayments = lazyAdmin("AdminPayments");
+const AdminPrices = lazyAdmin("AdminPrices");
+const AdminProfile = lazyAdmin("AdminProfile");
+const AdminUsers = lazyAdmin("AdminUsers");
 
 const router = createBrowserRouter(
   createRoutesFromElements(
-    <>
+    <Route element={<RootLayout />} errorElement={<ErrorPage />}>
       <Route path='/' element={<LandingPage />} />
 
       <Route element={<BuyersSidebarLayout />}>
-        <Route element={<BuyersDashBoardLayout />}>
           <Route
             path='/buyersnotifications'
-            element={<ProtectedRoute allowedRole="buyer"><BuyersNotificationPage /></ProtectedRoute>}
+            element={<ProtectedRoute allowedRole="buyer"><NotificationsPage listingPath="/buyersoverview" offerPath="/buyerscart" /></ProtectedRoute>}
           />
 
           <Route
@@ -104,14 +101,12 @@ const router = createBrowserRouter(
               </ProtectedRoute>
             }
           />
-        </Route>
       </Route>
 
       <Route element={<FarmersSidebarLayout />}>
-        <Route element={<FarmersDashBoardLayout />}>
           <Route
             path='/farmersnotifications'
-            element={<ProtectedRoute allowedRole="farmer"><FarmersNotificationPage /></ProtectedRoute>}
+            element={<ProtectedRoute allowedRole="farmer"><NotificationsPage listingPath="/farmerslisting" offerPath="/farmersoffers" /></ProtectedRoute>}
           />
 
           <Route
@@ -162,7 +157,6 @@ const router = createBrowserRouter(
               </ProtectedRoute>
             }
           />
-        </Route>
       </Route>
 
       <Route element={<HeaderFooter />}>
@@ -175,32 +169,24 @@ const router = createBrowserRouter(
         path='/buyersignin'
         element={
           <BuyerSignIn />
-          // <AuthRedirect>
-          // </AuthRedirect>
         }
       />
       <Route
         path='/buyersignup'
         element={
           <BuyerSignUp />
-          // <AuthRedirect>
-          // </AuthRedirect>
         }
       />
       <Route
         path='/farmersignin'
         element={
           <FarmerSignIn />
-          // <AuthRedirect>
-          // </AuthRedirect>
         }
       />
       <Route
         path='/farmersignup'
         element={
           <FarmerSignUp />
-          // <AuthRedirect>
-          // </AuthRedirect>
         }
       />
 
@@ -217,7 +203,8 @@ const router = createBrowserRouter(
 
       <Route path='/role' element={<AuthRole />} />
       <Route path='/farmerverification' element={<FarmersVerification />} />
-    </>
+      <Route path='*' element={<ErrorPage />} />
+    </Route>
   )
 );
 
@@ -226,6 +213,7 @@ function App() {
     <>
       <RouterProvider router={router} />
       <ToastContainer position='top-right' autoClose={3000} />
+      <Toaster position='top-right' />
     </>
   );
 }

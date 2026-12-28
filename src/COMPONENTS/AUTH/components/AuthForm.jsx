@@ -2,7 +2,7 @@ import React from "react";
 
 const AuthForm = ({ uniqueName, type, placeholder, onChange }) => {
   return (
-    <main className='font-[poppins]  lg:w-full '>
+    <main className='  lg:w-full '>
       <input
         type={type}
         id={uniqueName}

@@ -22,7 +22,7 @@ const InputField = ({
   };
 
   return (
-    <div className="w-full max-w-[483px] font-[Poppins]">
+    <div className="w-full max-w-[483px]">
       {/* Label & Toggle Edit Button */}
       <div className="flex justify-between items-center text-sm font-semibold text-gray-800 mb-2">
         <label htmlFor={inputFor || inputId} className="cursor-pointer">
@@ -36,8 +36,8 @@ const InputField = ({
           type="button"
           className={`flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-xl transition-all ${
             isEditing
-              ? "bg-[#3D8236] text-white shadow-sm shadow-[#3D8236]/20"
-              : "bg-slate-100 text-gray-600 hover:text-[#3D8236] hover:bg-emerald-50"
+              ? "bg-brand text-white"
+              : "bg-slate-100 text-gray-600 hover:text-brand hover:bg-emerald-50"
           }`}
         >
           <Icon
@@ -60,7 +60,7 @@ const InputField = ({
           onChange={(e) => setValue(e.target.value)}
           className={`w-full py-3 px-4 rounded-2xl text-xs font-medium transition-all duration-200 outline-none ${
             isEditing
-              ? "bg-white border-2 border-[#3D8236] ring-4 ring-[#3D8236]/10 text-gray-900 shadow-sm"
+              ? "bg-white border-2 border-brand ring-4 ring-brand/10 text-gray-900 shadow-sm"
               : "bg-slate-50 border border-gray-200 text-gray-600 cursor-not-allowed select-none"
           } ${className}`}
         />

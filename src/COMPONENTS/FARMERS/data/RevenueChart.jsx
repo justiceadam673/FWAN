@@ -1,120 +1,63 @@
 import { useEffect, useState } from "react";
-import {
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  Tooltip,
-  Legend,
-  ResponsiveContainer,
-  CartesianGrid,
-} from "recharts";
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Icon } from "@iconify/react";
 import { api } from "../../../services/dataService";
 
+const monthOrder = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
+const shortMonth = (month) => month[0] + month.slice(1).toLowerCase();
+const naira = (value) => `₦${Number(value).toLocaleString("en-NG")}`;
+const compactNaira = (value) =>
+  `₦${Number(value).toLocaleString("en-NG", { notation: "compact", maximumFractionDigits: 1 })}`;
+
 const RevenueChart = ({ farmerId }) => {
-  const [chartData, setChartData] = useState([]);
-  const [months, setMonths] = useState([]);
-  const [selectedMonth, setSelectedMonth] = useState("All Months");
-  const [showDropdown, setShowDropdown] = useState(false);
+  const [totals, setTotals] = useState({});
+  const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState(null);
 
-  const monthOrder = [
-    "JAN",
-    "FEB",
-    "MAR",
-    "APR",
-    "MAY",
-    "JUN",
-    "JUL",
-    "AUG",
-    "SEP",
-    "OCT",
-    "NOV",
-    "DEC",
-  ];
-
   useEffect(() => {
-    if (!farmerId) return;
-
+    if (!farmerId) return undefined;
     let cancelled = false;
-    api.revenue.summary(new Date().getFullYear()).then((summary) => {
-      if (cancelled) return;
-      const sortedData = (summary.months || [])
-        .map((item) => ({ month: String(item.month).slice(0, 3).toUpperCase(), amount: Number(item.total) || 0 }))
-        .filter((item) => monthOrder.includes(item.month) && item.amount > 0)
-        .sort((left, right) => monthOrder.indexOf(left.month) - monthOrder.indexOf(right.month));
-      setChartData(sortedData);
-      setMonths(sortedData.map((item) => item.month));
-      setError(null);
-    }).catch((requestError) => {
-      if (!cancelled) setError(requestError.message);
-    });
-    return () => { cancelled = true; };
+    api.revenue
+      .summary(new Date().getFullYear())
+      .then((summary) => {
+        if (cancelled) return;
+        setTotals(Object.fromEntries(
+          (summary.months || []).map((item) => [String(item.month).slice(0, 3).toUpperCase(), Number(item.total) || 0]),
+        ));
+        setError(null);
+        setLoaded(true);
+      })
+      .catch((requestError) => {
+        if (!cancelled) setError(requestError.message);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [farmerId]);
 
-  const handleMonthSelect = (month) => {
-    setSelectedMonth(month);
-    setShowDropdown(false);
-  };
+  if (error) return <p role='alert' className='mt-4 text-red-700'>{error}</p>;
 
-  const filteredData =
-    selectedMonth === "All Months"
-      ? chartData
-      : chartData.filter((item) => item.month === selectedMonth);
+  const data = monthOrder.map((month) => ({ month: shortMonth(month), amount: totals[month] || 0 }));
+  if (!data.some((item) => item.amount > 0)) {
+    return (
+      <div className='flex min-h-64 flex-col items-center justify-center text-center'>
+        <Icon icon='lucide:chart-no-axes-combined' width={44} height={44} className='text-brand' />
+        <p className='mt-4 max-w-[36ch] text-gray-600'>
+          {loaded ? "Your earnings will show here once a buyer pays for an order." : "Loading your earnings…"}
+        </p>
+      </div>
+    );
+  }
 
   return (
-    <div className='bg-gray-200 rounded-xl p-[20px] w-full relative'>
-      <div className='flex justify-end mb-2 relative'>
-        <button
-          className='bg-white px-4 py-1 rounded-md shadow border text-sm'
-          onClick={() => setShowDropdown((prev) => !prev)}
-        >
-          {selectedMonth} ▾
-        </button>
-
-        {showDropdown && (
-          <ul className='absolute right-0 top-10 z-10 bg-white shadow rounded border w-40'>
-            <li
-              onClick={() => handleMonthSelect("All Months")}
-              className='px-4 py-2 hover:bg-gray-100 cursor-pointer'
-            >
-              All Months
-            </li>
-            {months.map((month) => (
-              <li
-                key={month}
-                onClick={() => handleMonthSelect(month)}
-                className='px-4 py-2 hover:bg-gray-100 cursor-pointer'
-              >
-                {month}
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-
-      {error && <p role="alert" className="mb-2 text-sm text-red-700">{error}</p>}
-
-      <ResponsiveContainer
-        width='100%'
-        height={300}
-        className='p-[10px] text-[12px] lg:text-md'
-      >
-        <BarChart data={filteredData}>
-          <CartesianGrid strokeDasharray='3 3' />
-          <XAxis dataKey='month' stroke='#cb3f27' />
-          <YAxis tickFormatter={(value) => `₦${value.toLocaleString()}`} />
-          <Tooltip
-            formatter={(value) => [`₦${value.toLocaleString()}`, "Revenue"]}
-          />
-          <Legend />
-          <Bar
-            dataKey='amount'
-            fill='green'
-            radius={[8, 8, 0, 0]}
-            name='Revenue'
-            barSize={30}
-          />
+    <div className='mt-6 h-72'>
+      <ResponsiveContainer width='100%' height='100%'>
+        <BarChart data={data} margin={{ top: 4, right: 0, bottom: 0, left: 0 }}>
+          <CartesianGrid vertical={false} stroke='#e8ede3' />
+          <XAxis dataKey='month' tickLine={false} axisLine={false} tick={{ fill: "#4a574a", fontSize: 13 }} />
+          <YAxis tickFormatter={compactNaira} tickLine={false} axisLine={false} width={56} tick={{ fill: "#4a574a", fontSize: 13 }} />
+          <Tooltip cursor={{ fill: "#e9f2e4" }} formatter={(value) => [naira(value), "Earned"]} />
+          <Bar dataKey='amount' fill='#3d8236' radius={[6, 6, 0, 0]} maxBarSize={36} />
         </BarChart>
       </ResponsiveContainer>
     </div>

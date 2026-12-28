@@ -2,11 +2,13 @@ import React, { useState, useEffect, useCallback } from "react";
 import Star from "../../../assets/img/star.png";
 import { Icon } from "@iconify/react";
 import Logo from "../../../assets/img/fwan.png";
+import ProducePhoto from "../../GENERAL-UTILITY/ProducePhoto";
 import MakeOffer from "../modals/MakeOffer";
 import { useAuth } from "../../../context/HybridAuthContext";
 import { api } from "../../../services/dataService";
 import { motion, AnimatePresence } from "framer-motion";
 import toast from "react-hot-toast";
+import { farmerName, formatDate, formatPrice, isSoldOut, listingPhoto } from "../../../services/listingView";
 
 const AddListingModal = ({ onClose, onMakeOffer, product }) => {
   const [makeOffer, setMakeOffer] = useState(false);
@@ -105,7 +107,7 @@ const AddListingModal = ({ onClose, onMakeOffer, product }) => {
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 backdrop-blur-sm overflow-y-auto font-[Poppins]">
+      <div className="fixed inset-0 z-50 flex items-start sm:items-center justify-center p-4 bg-black/65  overflow-y-auto">
         
         {/* Backdrop Click Handler */}
         <motion.div
@@ -133,8 +135,8 @@ const AddListingModal = ({ onClose, onMakeOffer, product }) => {
               onClick={onClose}
               className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-50 text-gray-700 hover:bg-slate-100 font-semibold text-xs transition-colors"
             >
-              <Icon icon="ep:back" width={18} height={18} className="text-[#3D8236]" />
-              <span>Back to listings</span>
+              <Icon icon="lucide:x" width={18} height={18} className="text-brand" />
+              <span>Close</span>
             </motion.button>
           </div>
 
@@ -142,12 +144,8 @@ const AddListingModal = ({ onClose, onMakeOffer, product }) => {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             
             {/* Product Image */}
-            <div className="lg:col-span-5 rounded-2xl overflow-hidden bg-slate-50 border border-gray-100 h-[320px]">
-              <img
-                src={product?.image || "https://images.unsplash.com/photo-1595855759920-86582396756a?w=400&auto=format&fit=crop&q=80"}
-                alt={product?.name || "Product"}
-                className="w-full h-full object-cover"
-              />
+            <div className="lg:col-span-5">
+              <ProducePhoto src={listingPhoto(product).src} className="h-56 w-full lg:h-80" />
             </div>
 
             {/* Product Details */}
@@ -157,11 +155,11 @@ const AddListingModal = ({ onClose, onMakeOffer, product }) => {
                   {product?.name}
                 </h2>
                 <div className="flex items-center gap-2 mt-1 text-xs font-semibold text-gray-600">
-                  <span>{product?.farmer || "Verified Farmer"}</span>
+                  <span>{farmerName(product)}</span>
                   <span className="w-1 h-1 rounded-full bg-gray-300" />
                   <div className="flex items-center gap-1 bg-amber-50 text-amber-700 px-2 py-0.5 rounded-full border border-amber-200">
                     <img src={Star} alt="Star" className="w-3.5 h-3.5" />
-                    <span>{product?.rating || "4.8"}</span>
+                    <span>{product?.rating || "No ratings yet"}</span>
                   </div>
                 </div>
               </div>
@@ -169,32 +167,32 @@ const AddListingModal = ({ onClose, onMakeOffer, product }) => {
               {/* Specs Grid */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-50 p-4 rounded-2xl border border-gray-100 text-xs">
                 <div className="flex items-center gap-2.5">
-                  <div className="p-2 rounded-xl bg-emerald-50 text-[#3D8236]">
+                  <div className="p-2 rounded-xl bg-emerald-50 text-brand">
                     <Icon icon="weui:location-outlined" width={20} height={20} />
                   </div>
                   <div>
                     <p className="text-gray-400 font-medium">Location</p>
-                    <p className="font-bold text-gray-800 truncate">{product?.location || "Available"}</p>
+                    <p className="font-bold text-gray-800">{product?.location || "Ask the farmer"}</p>
                   </div>
                 </div>
 
                 <div className="flex items-center gap-2.5">
-                  <div className="p-2 rounded-xl bg-emerald-50 text-[#3D8236]">
+                  <div className="p-2 rounded-xl bg-emerald-50 text-brand">
                     <Icon icon="formkit:date" width={18} height={18} />
                   </div>
                   <div>
-                    <p className="text-gray-400 font-medium">Harvest Date</p>
-                    <p className="font-bold text-gray-800">{product?.harvestDate || "Recent"}</p>
+                    <p className="text-gray-400 font-medium">Harvested</p>
+                    <p className="font-bold text-gray-800">{formatDate(product?.harvestDate) || "Ask the farmer"}</p>
                   </div>
                 </div>
 
                 <div className="flex items-center gap-2.5">
-                  <div className="p-2 rounded-xl bg-emerald-50 text-[#3D8236]">
+                  <div className="p-2 rounded-xl bg-emerald-50 text-brand">
                     <Icon icon="ph:package-light" width={20} height={20} />
                   </div>
                   <div>
-                    <p className="text-gray-400 font-medium">Available Until</p>
-                    <p className="font-bold text-gray-800">{product?.availableUntil || "In Season"}</p>
+                    <p className="text-gray-400 font-medium">Grade</p>
+                    <p className="font-bold text-gray-800">{product?.tier || "Not given"}</p>
                   </div>
                 </div>
               </div>
@@ -202,40 +200,42 @@ const AddListingModal = ({ onClose, onMakeOffer, product }) => {
               {/* Quantity & Price Row */}
               <div className="flex items-center justify-between bg-white border border-gray-100 p-4 rounded-2xl shadow-sm">
                 <div>
-                  <p className="text-xs text-gray-400 font-medium">Quantity in Stock</p>
+                  <p className="text-xs text-gray-400 font-medium">Available</p>
                   <p className="text-base font-bold text-gray-900 mt-0.5">{product?.quantity}</p>
                 </div>
                 <div className="text-right">
-                  <p className="text-xs text-gray-400 font-medium">Unit Price</p>
-                  <p className="text-base font-bold text-[#3D8236] mt-0.5">{product?.price}</p>
+                  <p className="text-xs text-gray-400 font-medium">Price</p>
+                  <p className="text-2xl font-bold text-brand-dark mt-0.5">{formatPrice(product?.price)}</p>
                 </div>
               </div>
 
               {/* Description */}
               <div>
                 <h3 className="text-sm font-bold text-gray-900 mb-1">Description</h3>
-                <p className="text-xs text-gray-600 font-inter leading-relaxed">
-                  {product?.description || "Fresh farm produce harvested directly under optimal organic conditions."}
+                <p className="text-base text-gray-700 leading-relaxed">
+                  {product?.description || "The farmer hasn’t added a description."}
                 </p>
               </div>
 
               {/* CTA Button */}
+              {!isSoldOut(product) && (
               <motion.button
                 whileHover={{ scale: 1.01 }}
                 whileTap={{ scale: 0.98 }}
-                onClick={() => setMakeOffer(true)}
-                className="w-full py-3.5 bg-[#3D8236] hover:bg-[#2c7125] text-white font-semibold text-xs rounded-2xl shadow-md shadow-[#3D8236]/20 transition-all flex items-center justify-center gap-2"
+                onClick={() => (onMakeOffer ? onMakeOffer() : setMakeOffer(true))}
+                className="w-full py-3.5 bg-brand hover:bg-brand-dark text-white font-semibold text-sm rounded-2xl transition-all flex items-center justify-center gap-2"
               >
                 <Icon icon="solar:cart-large-minimalistic-broken" width={18} height={18} />
-                <span>Make an Offer</span>
+                <span>Make an offer</span>
               </motion.button>
+              )}
             </div>
           </div>
 
-          {/* Customer Reviews Section */}
+          {/* Reviews from buyers Section */}
           <div className="pt-4 border-t border-gray-100 space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="text-lg font-bold text-gray-900">Customer Reviews</h3>
+              <h3 className="text-lg font-bold text-gray-900">Reviews from buyers</h3>
               <motion.button
                 whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.98 }}
@@ -244,7 +244,7 @@ const AddListingModal = ({ onClose, onMakeOffer, product }) => {
                 className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all ${
                   hasReviewed
                     ? "bg-gray-100 text-gray-400 cursor-not-allowed"
-                    : "bg-emerald-50 text-[#3D8236] border border-emerald-200 hover:bg-emerald-100"
+                    : "bg-emerald-50 text-brand border border-emerald-200 hover:bg-emerald-100"
                 }`}
               >
                 <Icon icon="material-symbols-light:add-rounded" width={18} height={18} />
@@ -284,7 +284,7 @@ const AddListingModal = ({ onClose, onMakeOffer, product }) => {
                     placeholder="Write your review about product freshness, delivery speed..."
                     value={comment}
                     onChange={(e) => setComment(e.target.value)}
-                    className="w-full bg-white border border-gray-200 rounded-xl p-3 text-xs text-gray-800 placeholder-gray-400 focus:outline-none focus:border-[#3D8236] transition-all resize-none"
+                    className="w-full bg-white border border-gray-300 rounded-xl p-3 text-base text-gray-800 placeholder-gray-400 focus:outline-none focus:border-brand transition-all resize-none"
                     rows={3}
                   />
 
@@ -295,7 +295,7 @@ const AddListingModal = ({ onClose, onMakeOffer, product }) => {
                       disabled={submitting}
                       onClick={handleAddReview}
                       className={`px-5 py-2.5 rounded-xl text-white text-xs font-semibold shadow-sm transition-all ${
-                        submitting ? "bg-gray-400 cursor-not-allowed" : "bg-[#3D8236] hover:bg-[#2c7125]"
+                        submitting ? "bg-gray-400 cursor-not-allowed" : "bg-brand hover:bg-brand-dark"
                       }`}
                     >
                       {submitting ? "Submitting..." : "Submit Review"}
@@ -326,12 +326,12 @@ const AddListingModal = ({ onClose, onMakeOffer, product }) => {
                         ))}
                       </div>
                     </div>
-                    <p className="text-[11px] text-gray-400">{review.date || "Recent"}</p>
-                    <p className="text-xs text-gray-700 font-inter">{review.comment}</p>
+                    <p className="text-xs text-gray-400">{review.date || "Recent"}</p>
+                    <p className="text-xs text-gray-700">{review.comment}</p>
                   </div>
                 ))
               ) : (
-                <p className="text-xs text-gray-400 text-center py-6">No customer reviews yet.</p>
+                <p className="text-xs text-gray-400 text-center py-6">No reviews yet.</p>
               )}
             </div>
           </div>

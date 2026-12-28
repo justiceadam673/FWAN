@@ -38,9 +38,9 @@ const Cards = ({
 
   return (
     <motion.div
-      whileHover={{ y: -4 }}
+      
       transition={{ duration: 0.2, ease: "easeOut" }}
-      className="max-w-[452px] w-full bg-white rounded-3xl p-5 border border-gray-100 shadow-sm hover:shadow-md transition-all font-[Poppins] flex flex-col justify-between"
+      className="max-w-[452px] w-full bg-white rounded-3xl p-5 border border-gray-100 shadow-sm hover:shadow-md transition-all flex flex-col justify-between"
     >
       {/* Produce Image with Floating Rating Badge */}
       <div className="relative w-full h-56 sm:h-64 rounded-2xl overflow-hidden bg-slate-50 border border-gray-100 mb-4 group">
@@ -73,7 +73,7 @@ const Cards = ({
           {name || "Fresh Produce"}
         </h2>
         <p className="text-xs font-semibold text-gray-500 flex items-center gap-1.5">
-          <Icon icon="fluent:person-28-regular" width={16} height={16} className="text-[#3D8236]" />
+          <Icon icon="fluent:person-28-regular" width={16} height={16} className="text-brand" />
           <span>{farmer || "Verified Farmer"}</span>
         </p>
       </div>
@@ -86,7 +86,7 @@ const Cards = ({
         </div>
         <div>
           <p className="text-gray-400 font-medium mb-0.5">Price per unit</p>
-          <p className="font-bold text-[#3D8236] text-sm">{price || "N/A"}</p>
+          <p className="font-bold text-brand text-sm">{price || "N/A"}</p>
         </div>
       </div>
 
@@ -96,7 +96,7 @@ const Cards = ({
           whileHover={{ scale: 1.02 }}
           whileTap={{ scale: 0.97 }}
           onClick={() => setActiveModal("details")}
-          className="w-full sm:flex-1 py-3 px-4 rounded-2xl border border-[#3D8236] text-[#3D8236] hover:bg-emerald-50 text-xs font-semibold transition-all text-center"
+          className="w-full sm:flex-1 py-3 px-4 rounded-2xl border border-brand text-brand hover:bg-emerald-50 text-xs font-semibold transition-all text-center"
         >
           View Details
         </motion.button>
@@ -105,7 +105,7 @@ const Cards = ({
           whileHover={{ scale: 1.02 }}
           whileTap={{ scale: 0.97 }}
           onClick={() => setActiveModal("offer")}
-          className="w-full sm:flex-1 py-3 px-4 rounded-2xl bg-[#3D8236] hover:bg-[#2c7125] text-white text-xs font-semibold shadow-md shadow-[#3D8236]/20 transition-all text-center"
+          className="w-full sm:flex-1 py-3 px-4 rounded-2xl bg-brand hover:bg-brand-dark text-white text-sm font-semibold transition-all text-center"
         >
           Make an Offer
         </motion.button>

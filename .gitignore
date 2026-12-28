@@ -1,8 +1,10 @@
-
 node_modules/
+dist/
 *.local
 .env
-FarmersProfile
-BuyersProfile
-VITE_PAYSTACK_PUBLIC_KEY=pk_test_f635f526efd6eec9028ffb64f9692db3a8189d89
+.env.*
+!.env.example
 
+# Archives can hide secrets
+*.zip
+*.rar

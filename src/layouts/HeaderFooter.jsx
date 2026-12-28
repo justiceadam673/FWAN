@@ -7,7 +7,7 @@ const HeaderFooter = () => {
     <div className='flex flex-col min-h-screen'>
       <NavBar />
 
-      <main className='flex-grow mt-20 lg:mt-30'>
+      <main className='flex-grow mt-16 lg:mt-20'>
         <Outlet />
       </main>
 

@@ -1,4 +1,6 @@
-const DEFAULT_URLS = "https://fwanbackend.onrender.com,http://localhost:5000";
+const DEFAULT_URLS = import.meta.env.DEV
+  ? "https://fwanbackend.onrender.com,http://localhost:5000"
+  : "https://fwanbackend.onrender.com";
 const URLS = (import.meta.env.VITE_API_URLS || DEFAULT_URLS)
   .split(",")
   .map((url) => url.trim().replace(/\/$/, ""))
@@ -6,8 +8,11 @@ const URLS = (import.meta.env.VITE_API_URLS || DEFAULT_URLS)
 const MODE = import.meta.env.VITE_BACKEND_MODE || "auto";
 const STORAGE_KEY = "fwan_backend_override";
 const HEALTH_INTERVAL = 30_000;
-const CIRCUIT_INTERVAL = 60_000;
-const breakers = new Map(URLS.map((url) => [url, { failures: 0, downUntil: 0 }]));
+// The hosted API sleeps when idle and can need up to a minute to start.
+const WAKE_TIMEOUT = 75_000;
+const LOCAL_TIMEOUT = 4_000;
+const FAILURES_BEFORE_RECHECK = 2;
+const failures = new Map(URLS.map((url) => [url, 0]));
 const listeners = new Set();
 
 function isLocalUrl(url) {
@@ -31,38 +36,30 @@ function readOverride() {
 }
 
 const override = readOverride();
+const forcedFirebase = MODE === "firebase" || override === "firebase";
 const state = {
-  activeProvider: MODE === "firebase" || override === "firebase" ? "firebase" : "none",
+  activeProvider: forcedFirebase ? "firebase" : "none",
   baseUrl: null,
   wakingUp: false,
 };
 let refreshPromise;
-let started = false;
-
-function emit() {
-  listeners.forEach((listener) => listener({ ...state }));
-}
 
 function publish(activeProvider, baseUrl = null, wakingUp = false) {
   if (state.activeProvider === activeProvider && state.baseUrl === baseUrl && state.wakingUp === wakingUp) return;
   Object.assign(state, { activeProvider, baseUrl, wakingUp });
-  emit();
+  listeners.forEach((listener) => listener({ ...state }));
 }
 
 function selectedUrls() {
-  if (MODE === "firebase" || override === "firebase") return [];
+  if (forcedFirebase) return [];
   if (override === "local") return URLS.filter(isLocalUrl);
   if (override === "primary") return URLS.filter((url) => !isLocalUrl(url));
   return URLS;
 }
 
-function isAvailable(url) {
-  return (breakers.get(url)?.downUntil || 0) <= Date.now();
-}
-
-async function probe(url, timeoutMs) {
+async function probe(url) {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const timer = setTimeout(() => controller.abort(), isLocalUrl(url) ? LOCAL_TIMEOUT : WAKE_TIMEOUT);
   try {
     const response = await fetch(`${url}/api/health`, { signal: controller.signal });
     return response.ok;
@@ -77,43 +74,44 @@ function providerFor(url) {
   return isLocalUrl(url) ? "express-offline" : "express-primary";
 }
 
+/**
+ * Checks which server is up. While the hosted API is starting, this stays
+ * pending, so callers that await it never mistake "asleep" for "down".
+ */
 export async function refreshBackend() {
-  if (MODE === "firebase" || override === "firebase") {
+  if (forcedFirebase) {
     publish("firebase");
     return { ...state };
   }
   if (refreshPromise) return refreshPromise;
 
-  const urls = selectedUrls().filter(isAvailable);
+  const urls = selectedUrls();
   if (!urls.length) {
     publish(MODE === "express" ? "none" : "firebase");
     return { ...state };
   }
 
-  publish(state.activeProvider, state.baseUrl, true);
+  if (!state.baseUrl) publish(state.activeProvider, null, true);
   refreshPromise = (async () => {
-    const attempts = urls.map(async (url, index) => ({
-      url,
-      index,
-      healthy: await probe(url, started || index > 0 ? 6_000 : 45_000),
-    }));
-    const pending = attempts.map((attempt) => attempt.then((result) => {
-      if (result.healthy) {
-        const earlierAvailable = urls.slice(0, result.index).some((candidate) => state.baseUrl === candidate);
-        if (!earlierAvailable) publish(providerFor(result.url), result.url);
-      }
-      return result;
-    }));
-    const results = await Promise.all(pending);
-    const firstHealthy = results.find((result) => result.healthy);
-    if (firstHealthy) publish(providerFor(firstHealthy.url), firstHealthy.url);
-    else publish(MODE === "express" ? "none" : "firebase");
-    started = true;
+    const results = await Promise.all(urls.map(async (url) => ({ url, healthy: await probe(url) })));
+    const healthy = results.find((result) => result.healthy);
+    if (healthy) {
+      failures.set(healthy.url, 0);
+      publish(providerFor(healthy.url), healthy.url);
+    } else {
+      publish(MODE === "express" ? "none" : "firebase");
+    }
     return { ...state };
   })().finally(() => {
     refreshPromise = null;
   });
   return refreshPromise;
+}
+
+/** Resolves to the server address, waiting for it to wake up if needed. */
+export async function waitForBackend() {
+  if (!state.baseUrl) await refreshBackend();
+  return state.baseUrl;
 }
 
 export function getBaseUrl() {
@@ -132,10 +130,6 @@ export function getBackendOverride() {
   return override;
 }
 
-export function getCandidateUrls() {
-  return selectedUrls().filter(isAvailable);
-}
-
 export function subscribe(listener) {
   listeners.add(listener);
   listener({ ...state });
@@ -143,17 +137,14 @@ export function subscribe(listener) {
 }
 
 export function reportSuccess(url) {
-  const breaker = breakers.get(url);
-  if (breaker) Object.assign(breaker, { failures: 0, downUntil: 0 });
+  failures.set(url, 0);
 }
 
 export function reportFailure(url) {
-  const breaker = breakers.get(url);
-  if (!breaker) return;
-  breaker.failures += 1;
-  if (breaker.failures >= 2) {
-    breaker.downUntil = Date.now() + CIRCUIT_INTERVAL;
-    breaker.failures = 0;
+  const count = (failures.get(url) || 0) + 1;
+  failures.set(url, count);
+  if (count >= FAILURES_BEFORE_RECHECK) {
+    failures.set(url, 0);
     void refreshBackend();
   }
 }
@@ -162,5 +153,7 @@ if (typeof window !== "undefined") {
   window.addEventListener("online", () => void refreshBackend());
   window.addEventListener("offline", () => void refreshBackend());
   void refreshBackend();
-  window.setInterval(() => void refreshBackend(), HEALTH_INTERVAL);
+  window.setInterval(() => {
+    if (!document.hidden) void refreshBackend();
+  }, HEALTH_INTERVAL);
 }

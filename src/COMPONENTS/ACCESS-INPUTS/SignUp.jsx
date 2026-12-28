@@ -6,7 +6,7 @@ import Logo from "../../assets/img/fwan.png";
 export default function SignUp() {
   // const navigate = useNavigate(); // Initialize navigat
   return (
-    <div className='min-h-screen bg-[#EAEAEA] font-[Inter] flex items-center justify-center  p-4'>
+    <div className='min-h-screen bg-canvas font-[Inter] flex items-center justify-center  p-4'>
       <div className='bg-white rounded-[20px] shadow-xl w-full max-w-4xl flex overflow-hidden'>
         {/* Left Image Section */}
         <div className='hidden flex-3/7 md:block'>
@@ -25,7 +25,7 @@ export default function SignUp() {
               alt='FWAN Logo'
               className=' mr-2 w-[124px] h-[40px]'
             />
-            <h1 className='text-xl font-bold bg-[#3D8236]'></h1>
+            <h1 className='text-xl font-bold bg-brand'></h1>
           </div>
 
           {/* <h2 className="text-2xl font-bold text-black-[#000] px-[26px] py-[125] ">Create Account</h2> */}
@@ -63,7 +63,7 @@ export default function SignUp() {
             />
             <div className='flex items-center'>
               <input type='checkbox' id='remember' className='mr-2 ' />
-              <label htmlFor='remember' className='text-sm text-[#1D8338]'>
+              <label htmlFor='remember' className='text-sm text-brand'>
                 Remember Password
               </label>
             </div>
@@ -101,11 +101,11 @@ export default function SignUp() {
                 className='hover:scale-110 transition-all duration-300 hover:cursor-pointer'
               />
             </div>
-            <p className='text-md text-center text-[#000000] mt-4'>
+            <p className='text-md text-center text-ink mt-4'>
               Already have an account?{" "}
               <NavLink
                 to='/signin'
-                className='text-[#095C32] font-medium  hover:cursor-pointer hover:underline '
+                className='text-brand-dark font-medium  hover:cursor-pointer hover:underline '
               >
                 Sign In
               </NavLink>
