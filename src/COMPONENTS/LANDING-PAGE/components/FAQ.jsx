@@ -64,7 +64,7 @@ const FAQ = () => {
   };
 
   return (
-    <section className='bg-white py-16 lg:py-24 px-6 md:px-12 2xl:px-[95px] relative overflow-hidden'>
+    <section id='faq' className='scroll-mt-20 bg-white py-16 lg:py-24 px-6 md:px-12 2xl:px-[95px] relative overflow-hidden'>
       {/* Background Accent Decorative Blur */}
       <div className='absolute top-1/3 left-1/2 -translate-x-1/2 w-96 h-96 bg-[#3D8236]/5 rounded-full blur-3xl pointer-events-none' />
 

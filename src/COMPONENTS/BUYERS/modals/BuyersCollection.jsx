@@ -4,7 +4,9 @@ import { api } from "../../../services/dataService";
 import { Icon } from "@iconify/react";
 import { motion, AnimatePresence } from "framer-motion";
 
+import { farmerName, formatPrice, isSoldOut, listingPhoto } from "../../../services/listingView";
 import AddListingModal from "../modals/AddListingModal";
+import Logo from "../../../assets/img/fwan.png";
 import MakeOffer from "../modals/MakeOffer";
 
 const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
@@ -87,7 +89,7 @@ const BuyersCollections = () => {
     setSelectedProduct({
       ...product,
       name: product.prod,
-      farmer: product.farmer,
+      farmer: farmerName(product),
     });
     setShowModal(true);
   };
@@ -102,7 +104,7 @@ const BuyersCollections = () => {
     setSelectedProduct({
       ...product,
       name: product.prod,
-      farmer: product.farmer,
+      farmer: farmerName(product),
     });
     setShowModal(false);
     setShowOfferModal(true);
@@ -206,11 +208,11 @@ const BuyersCollections = () => {
                     layout
                     whileHover={{ y: -4 }}
                     className={`bg-white rounded-3xl border border-gray-100 shadow-sm hover:shadow-xl transition-all duration-300 overflow-hidden flex flex-col justify-between relative ${
-                      item.isSoldOut ? "opacity-75" : ""
+                      isSoldOut(item) ? "opacity-75" : ""
                     }`}
                   >
                     {/* Badge: Sold Out Status */}
-                    {item.isSoldOut && (
+                    {isSoldOut(item) && (
                       <span className="absolute top-3 right-3 bg-red-500 text-white text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full z-10 shadow-sm">
                         Sold Out
                       </span>
@@ -220,8 +222,7 @@ const BuyersCollections = () => {
                     <div className="relative h-48 bg-slate-100 overflow-hidden">
                       <img
                         src={
-                          item.image ||
-                          "https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=600&q=80"
+                          listingPhoto(item).src || Logo
                         }
                         alt={item.prod || "Produce"}
                         className="w-full h-full object-cover transition-transform duration-500 hover:scale-105"
@@ -244,7 +245,7 @@ const BuyersCollections = () => {
                         </div>
 
                         <p className="text-xs text-gray-400 font-inter truncate">
-                          Grower: <span className="text-gray-600 font-medium">{(item.farmer || "Local Farm").split("@")[0]}</span>
+                          Grower: <span className="text-gray-600 font-medium">{farmerName(item)}</span>
                         </p>
                       </div>
 
@@ -254,16 +255,16 @@ const BuyersCollections = () => {
                           <p className="text-gray-400">Remaining</p>
                           <p
                             className={`font-semibold mt-0.5 ${
-                              item.isSoldOut ? "text-red-500" : "text-gray-800"
+                              isSoldOut(item) ? "text-red-500" : "text-gray-800"
                             }`}
                           >
-                            {item.isSoldOut ? "Out of Stock" : item.quantity}
+                            {isSoldOut(item) ? "Out of Stock" : item.quantity}
                           </p>
                         </div>
                         <div>
                           <p className="text-gray-400">Price / Unit</p>
                           <p className="font-bold text-[#3D8236] mt-0.5">
-                            {item.price ? `₦${item.price}` : "Negotiable"}
+                            {formatPrice(item.price)}
                           </p>
                         </div>
                       </div>
@@ -278,7 +279,7 @@ const BuyersCollections = () => {
                           View Details
                         </motion.button>
 
-                        {!item.isSoldOut && (
+                        {!isSoldOut(item) && (
                           <motion.button
                             whileHover={{ scale: 1.01 }}
                             whileTap={{ scale: 0.97 }}

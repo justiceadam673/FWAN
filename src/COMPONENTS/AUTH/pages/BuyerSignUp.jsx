@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Icon } from "@iconify/react";
-import Img from "../../../assets/img/signupimg.png";
+import Img from "../../../assets/img/signupimg.webp";
 import { NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../../../context/HybridAuthContext";
 import { toast } from "react-toastify";

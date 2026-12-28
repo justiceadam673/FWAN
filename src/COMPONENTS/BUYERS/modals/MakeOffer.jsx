@@ -4,6 +4,7 @@ import { useAuth } from "../../../context/HybridAuthContext";
 import { api } from "../../../services/dataService";
 import { motion, AnimatePresence } from "framer-motion";
 import toast from "react-hot-toast";
+import { formatPrice, listingUnit } from "../../../services/listingView";
 
 const MakeOffer = ({ product, onOff }) => {
   const [quantity, setQuantity] = useState("");
@@ -17,8 +18,11 @@ const MakeOffer = ({ product, onOff }) => {
     ? Number(String(product.price).replace(/,/g, ""))
     : 0;
 
-  const calculatedPrice = quantity && !isNaN(quantity)
-    ? (productPrice * parseFloat(quantity)).toFixed(2)
+  const unit = listingUnit(product) || "unit";
+  const [offerPrice, setOfferPrice] = useState(productPrice > 0 ? String(productPrice) : "");
+
+  const calculatedPrice = quantity && offerPrice
+    ? (Number(offerPrice) * parseInt(quantity, 10)).toFixed(2)
     : "0.00";
 
   const handleSubmit = async (e) => {
@@ -34,6 +38,11 @@ const MakeOffer = ({ product, onOff }) => {
       return;
     }
 
+    if (!(Number(offerPrice) > 0)) {
+      toast.error("Please enter the price you want to offer.");
+      return;
+    }
+
     if (!deliveryDate || !deliveryLocation) {
       toast.error("Please fill in delivery date and location.");
       return;
@@ -45,7 +54,7 @@ const MakeOffer = ({ product, onOff }) => {
       await api.offers.create({
         listingId: product.id,
         quantity: Number.parseInt(quantity, 10),
-        offerPrice: productPrice,
+        offerPrice: Number(offerPrice),
         deliveryDate,
         deliveryLocation,
         messageToFarmer,
@@ -54,7 +63,7 @@ const MakeOffer = ({ product, onOff }) => {
       onOff(); // Close modal
     } catch (error) {
       console.error("Error sending offer:", error);
-      toast.error("Failed to send offer. Please try again.");
+      toast.error(error.message || "Failed to send offer. Please try again.");
     } finally {
       setIsSubmitting(false);
     }
@@ -62,7 +71,7 @@ const MakeOffer = ({ product, onOff }) => {
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm overflow-y-auto">
+      <div className="fixed inset-0 z-50 flex items-start sm:items-center justify-center p-4 bg-black/60 backdrop-blur-sm overflow-y-auto">
         
         {/* Backdrop overlay click handler */}
         <motion.div
@@ -113,36 +122,54 @@ const MakeOffer = ({ product, onOff }) => {
                   {product.prod || product.title || "Selected Produce"}
                 </h4>
                 <p className="text-xs text-[#3D8236] font-semibold mt-0.5">
-                  ₦{productPrice.toLocaleString("en-NG")} <span className="text-gray-400 font-normal">/ unit</span>
+                  {formatPrice(productPrice)}{productPrice > 0 && <span className="text-gray-600 font-normal"> per {unit}</span>}
                 </p>
               </div>
             </div>
           )}
 
           {/* Form */}
-          <form onSubmit={handleSubmit} className="space-y-4 text-xs font-semibold text-gray-700">
+          <form onSubmit={handleSubmit} className="space-y-4 text-sm font-semibold text-gray-700">
             
             {/* Quantity Input & Calculated Price Display */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <label htmlFor="quantity" className="block mb-1.5 font-medium text-gray-600">
-                  Quantity Required
+                  Quantity ({unit})
                 </label>
                 <input
                   type="number"
                   id="quantity"
                   min="1"
+                  step="1"
+                  max={product?.remainingQuantity || undefined}
                   value={quantity}
                   onChange={(e) => setQuantity(e.target.value)}
-                  className="w-full bg-slate-50 border border-gray-200 rounded-2xl py-3 px-3.5 text-xs text-gray-800 placeholder-gray-400 focus:outline-none focus:border-[#3D8236] transition-all"
-                  placeholder="e.g. 10 kg"
+                  className="w-full bg-slate-50 border border-gray-200 rounded-2xl py-3 px-3.5 text-base text-gray-800 placeholder-gray-400 focus:outline-none focus:border-[#3D8236] transition-all"
+                  placeholder="e.g. 10"
                 />
               </div>
 
               <div>
-                <label className="block mb-1.5 font-medium text-gray-600">
-                  Calculated Total
+                <label htmlFor="offerprice" className="block mb-1.5 font-medium text-gray-600">
+                  Your price per {unit} (₦)
                 </label>
+                <input
+                  type="number"
+                  id="offerprice"
+                  min="1"
+                  step="any"
+                  value={offerPrice}
+                  onChange={(e) => setOfferPrice(e.target.value)}
+                  className="w-full bg-slate-50 border border-gray-200 rounded-2xl py-3 px-3.5 text-base text-gray-800 placeholder-gray-400 focus:outline-none focus:border-[#3D8236] transition-all"
+                  placeholder="e.g. 15000"
+                />
+              </div>
+
+              <div className="md:col-span-2">
+                <span className="block mb-1.5 font-medium text-gray-600">
+                  Total
+                </span>
                 <div className="w-full bg-emerald-50/60 border border-emerald-100 rounded-2xl py-3 px-3.5 text-xs font-bold text-[#3D8236] flex items-center justify-between">
                   <span>₦{Number(calculatedPrice).toLocaleString("en-NG", { minimumFractionDigits: 2 })}</span>
                   <Icon icon="ri:calculator-line" className="text-[#3D8236]/60 w-4 h-4" />
@@ -160,7 +187,7 @@ const MakeOffer = ({ product, onOff }) => {
                 id="deliverylocation"
                 value={deliveryLocation}
                 onChange={(e) => setDeliveryLocation(e.target.value)}
-                className="w-full bg-slate-50 border border-gray-200 rounded-2xl py-3 px-3.5 text-xs text-gray-800 placeholder-gray-400 focus:outline-none focus:border-[#3D8236] transition-all"
+                className="w-full bg-slate-50 border border-gray-200 rounded-2xl py-3 px-3.5 text-base text-gray-800 placeholder-gray-400 focus:outline-none focus:border-[#3D8236] transition-all"
                 placeholder="e.g. Ahmadu Bello Way, Victoria Island"
               />
             </div>
@@ -173,9 +200,10 @@ const MakeOffer = ({ product, onOff }) => {
               <input
                 type="date"
                 id="deliverydate"
+                min={new Date().toISOString().slice(0, 10)}
                 value={deliveryDate}
                 onChange={(e) => setDeliveryDate(e.target.value)}
-                className="w-full bg-slate-50 border border-gray-200 rounded-2xl py-3 px-3.5 text-xs text-gray-800 focus:outline-none focus:border-[#3D8236] transition-all"
+                className="w-full bg-slate-50 border border-gray-200 rounded-2xl py-3 px-3.5 text-base text-gray-800 focus:outline-none focus:border-[#3D8236] transition-all"
               />
             </div>
 
@@ -189,7 +217,7 @@ const MakeOffer = ({ product, onOff }) => {
                 rows={3}
                 value={messageToFarmer}
                 onChange={(e) => setMessageToFarmer(e.target.value)}
-                className="w-full bg-slate-50 border border-gray-200 rounded-2xl p-3.5 text-xs text-gray-800 placeholder-gray-400 focus:outline-none focus:border-[#3D8236] transition-all resize-none"
+                className="w-full bg-slate-50 border border-gray-200 rounded-2xl p-3.5 text-base text-gray-800 placeholder-gray-400 focus:outline-none focus:border-[#3D8236] transition-all resize-none"
                 placeholder="Specify preferred delivery times, packaging preferences..."
               />
             </div>

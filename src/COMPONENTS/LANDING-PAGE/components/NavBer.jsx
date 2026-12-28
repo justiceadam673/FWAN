@@ -58,7 +58,7 @@ const NavBar = () => {
           <NavLink to='/'>
             <img
               src={Logo}
-              alt='Logo'
+              alt='Fwan home'
               className='h-[32px] md:h-[48px] w-auto object-contain'
             />
           </NavLink>
@@ -108,18 +108,19 @@ const NavBar = () => {
         >
           <NavLink
             to='/role'
-            className='w-[170px] h-[48px] flex items-center justify-center rounded-[20px] text-white bg-[#3D8236] text-[18px] font-medium shadow-md hover:bg-[#2c7125] hover:shadow-lg transition-all duration-300'
+            className='px-6 h-[48px] flex items-center justify-center rounded-[20px] text-white bg-[#3D8236] text-[18px] font-medium shadow-md hover:bg-[#2c7125] hover:shadow-lg transition-all duration-300'
           >
-            Get Started
+            Join or sign in
           </NavLink>
         </motion.div>
 
         {/* Mobile Menu Toggle Button */}
         <motion.button
           whileTap={{ scale: 0.9 }}
-          className='lg:hidden text-3xl text-black focus:outline-none p-1'
+          className='lg:hidden text-3xl text-black p-2 -mr-2'
           onClick={toggleMenu}
-          aria-label='Toggle Menu'
+          aria-label={menuOpen ? "Close menu" : "Open menu"}
+          aria-expanded={menuOpen}
         >
           <AnimatePresence mode='wait' initial={false}>
             {menuOpen ? (
@@ -188,7 +189,7 @@ const NavBar = () => {
                   }`
                 }
               >
-                Sign Up
+                Join or sign in
               </NavLink>
             </motion.div>
           </motion.div>

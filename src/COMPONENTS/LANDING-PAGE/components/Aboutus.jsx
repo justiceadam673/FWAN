@@ -1,5 +1,5 @@
 import React from "react";
-import AboutUsImage from "../../../assets/img/aboutus.png";
+import AboutUsImage from "../../../assets/img/aboutus.webp";
 import { Icon } from "@iconify/react";
 import { NavLink } from "react-router-dom";
 import { motion } from "framer-motion";

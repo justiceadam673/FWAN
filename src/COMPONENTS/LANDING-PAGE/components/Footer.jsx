@@ -1,11 +1,5 @@
 import React from "react";
-import {
-  FaInstagram,
-  FaTwitter,
-  FaLinkedinIn,
-  FaFacebookF,
-} from "react-icons/fa";
-import { Icon } from "@iconify/react";
+import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import Vector from "../../../assets/img/Vector.png"; // Adjust path if necessary
 
@@ -31,33 +25,6 @@ export default function Footer() {
     visible: { opacity: 1, y: 0, transition: { duration: 0.5 } },
   };
 
-  const socialLinks = [
-    {
-      icon: FaInstagram,
-      href: "#",
-      label: "Instagram",
-      color: "hover:text-pink-500 hover:border-pink-500/40",
-    },
-    {
-      icon: FaTwitter,
-      href: "#",
-      label: "Twitter",
-      color: "hover:text-sky-400 hover:border-sky-400/40",
-    },
-    {
-      icon: FaLinkedinIn,
-      href: "#",
-      label: "LinkedIn",
-      color: "hover:text-blue-500 hover:border-blue-500/40",
-    },
-    {
-      icon: FaFacebookF,
-      href: "#",
-      label: "Facebook",
-      color: "hover:text-blue-600 hover:border-blue-600/40",
-    },
-  ];
-
   const exploreLinks = [
     { name: "Home", href: "/" },
     { name: "About Us", href: "/aboutus" },
@@ -66,10 +33,10 @@ export default function Footer() {
   ];
 
   const companyLinks = [
-    { name: "FAQs", href: "#" },
-    { name: "Support Center", href: "#" },
-    { name: "Terms of Service", href: "#" },
-    { name: "Privacy Policy", href: "#" },
+    { name: "FAQs", href: "/#faq" },
+    { name: "Join as a farmer", href: "/farmersignup" },
+    { name: "Join as a buyer", href: "/buyersignup" },
+    { name: "Sign in", href: "/role" },
   ];
 
   return (
@@ -89,7 +56,7 @@ export default function Footer() {
           {/* Brand & Description Column (Spans 5 cols on lg) */}
           <motion.div
             variants={itemVariants}
-            className='lg:col-span-5 flex flex-col gap-6'
+            className='lg:col-span-6 flex flex-col gap-6'
           >
             <motion.div
               whileHover={{ scale: 1.03 }}
@@ -107,31 +74,12 @@ export default function Footer() {
               agriculture, and enjoying healthier, fresh food straight from the
               source.
             </p>
-
-            {/* Social Icons with Pill Containers */}
-            <div className='flex items-center gap-3 pt-2'>
-              {socialLinks.map((social, idx) => {
-                const IconComponent = social.icon;
-                return (
-                  <motion.a
-                    key={idx}
-                    href={social.href}
-                    aria-label={social.label}
-                    whileHover={{ scale: 1.15, y: -3 }}
-                    whileTap={{ scale: 0.9 }}
-                    className={`w-11 h-11 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-white/80 transition-all duration-300 ${social.color}`}
-                  >
-                    <IconComponent className='w-5 h-5' />
-                  </motion.a>
-                );
-              })}
-            </div>
           </motion.div>
 
           {/* Quick Links Column (Spans 2 cols on lg) */}
           <motion.div
             variants={itemVariants}
-            className='lg:col-span-2 flex flex-col gap-4'
+            className='lg:col-span-3 flex flex-col gap-4'
           >
             <h3 className='text-white font-semibold text-[18px] lg:text-[20px] tracking-wide relative inline-block'>
               Explore
@@ -139,14 +87,14 @@ export default function Footer() {
             <ul className='flex flex-col gap-3'>
               {exploreLinks.map((link, idx) => (
                 <li key={idx}>
-                  <a
-                    href={link.href}
-                    className='text-white/70 hover:text-[#3D8236] text-[14px] lg:text-[16px] transition-all duration-300 flex items-center gap-1 group'
+                  <Link
+                    to={link.href}
+                    className='text-white/70 hover:text-white text-[14px] lg:text-[16px] transition-all duration-300 flex items-center gap-1 group'
                   >
                     <span className='group-hover:translate-x-1 transition-transform duration-300'>
                       {link.name}
                     </span>
-                  </a>
+                  </Link>
                 </li>
               ))}
             </ul>
@@ -155,82 +103,34 @@ export default function Footer() {
           {/* Support Column (Spans 2 cols on lg) */}
           <motion.div
             variants={itemVariants}
-            className='lg:col-span-2 flex flex-col gap-4'
+            className='lg:col-span-3 flex flex-col gap-4'
           >
             <h3 className='text-white font-semibold text-[18px] lg:text-[20px] tracking-wide'>
-              Company
+              Get started
             </h3>
             <ul className='flex flex-col gap-3'>
               {companyLinks.map((link, idx) => (
                 <li key={idx}>
-                  <a
-                    href={link.href}
-                    className='text-white/70 hover:text-[#3D8236] text-[14px] lg:text-[16px] transition-all duration-300 flex items-center gap-1 group'
+                  <Link
+                    to={link.href}
+                    className='text-white/70 hover:text-white text-[14px] lg:text-[16px] transition-all duration-300 flex items-center gap-1 group'
                   >
                     <span className='group-hover:translate-x-1 transition-transform duration-300'>
                       {link.name}
                     </span>
-                  </a>
+                  </Link>
                 </li>
               ))}
             </ul>
-          </motion.div>
-
-          {/* Newsletter Column (Spans 3 cols on lg) */}
-          <motion.div
-            variants={itemVariants}
-            className='lg:col-span-3 flex flex-col gap-4'
-          >
-            <h3 className='text-white font-semibold text-[18px] lg:text-[20px] tracking-wide'>
-              Stay Updated
-            </h3>
-            <p className='text-white/70 text-[13px] lg:text-[14px] font-inter'>
-              Subscribe to get updates on seasonal harvests, discount offers,
-              and fresh produce arrivals.
-            </p>
-
-            <form
-              onSubmit={(e) => e.preventDefault()}
-              className='flex flex-col gap-2.5 mt-1'
-            >
-              <div className='relative flex items-center'>
-                <input
-                  type='email'
-                  placeholder='Enter your email'
-                  className='w-full bg-white/5 border border-white/15 rounded-[14px] px-4 py-3 text-sm text-white placeholder-white/40 focus:outline-none focus:border-[#3D8236] focus:ring-1 focus:ring-[#3D8236] transition-all duration-300'
-                />
-                <motion.button
-                  whileHover={{ scale: 1.05 }}
-                  whileTap={{ scale: 0.95 }}
-                  type='submit'
-                  aria-label='Subscribe'
-                  className='absolute right-1.5 bg-[#3D8236] text-white p-2.5 rounded-[10px] hover:bg-[#2c7125] transition-colors'
-                >
-                  <Icon icon='tabler:arrow-right' width={18} height={18} />
-                </motion.button>
-              </div>
-            </form>
           </motion.div>
         </div>
 
         {/* Bottom Bar / Copyright */}
         <motion.div
           variants={itemVariants}
-          className='pt-8 flex flex-col sm:flex-row items-center justify-between text-white/50 text-[13px] md:text-[14px] gap-4'
+          className='pt-8 flex flex-col sm:flex-row items-center justify-between text-white/70 text-[13px] md:text-[14px] gap-4'
         >
           <p>© {currentYear} Fwan Inc. All rights reserved.</p>
-
-          <div className='flex gap-6 text-white/50 text-[13px]'>
-            <a href='#' className='hover:text-white transition-colors'>
-              Privacy
-            </a>
-            <a href='#' className='hover:text-white transition-colors'>
-              Terms
-            </a>
-            <a href='#' className='hover:text-white transition-colors'>
-              Cookies
-            </a>
-          </div>
         </motion.div>
       </motion.div>
     </footer>

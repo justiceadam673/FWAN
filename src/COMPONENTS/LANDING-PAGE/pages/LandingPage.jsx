@@ -5,7 +5,7 @@ import AboutUs from "../components/Aboutus";
 import ProductGrid from "../components/ProductGrid";
 import Footer from "../components/Footer";
 import OurFeatures from "../components/OurFeatures";
-import TestimonialSlider from "../components/TestimonialSlider";
+import HowItWorks from "../components/HowItWorks";
 import FAQ from "../components/FAQ";
 
 const LandingPage = () => {
@@ -16,13 +16,13 @@ const LandingPage = () => {
 
         <Herosection />
 
+        <ProductGrid />
+
+        <HowItWorks />
+
         <OurFeatures />
 
         <AboutUs />
-
-        <ProductGrid />
-
-        <TestimonialSlider />
 
         <FAQ />
 

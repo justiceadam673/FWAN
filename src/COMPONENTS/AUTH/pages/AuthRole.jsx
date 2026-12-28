@@ -1,6 +1,6 @@
 import React from "react";
 import { NavLink } from "react-router-dom";
-import Img from "../../../assets/img/heroimage.png";
+import Img from "../../../assets/img/heroimage.webp";
 import { Icon } from "@iconify/react";
 import { motion } from "framer-motion";
 

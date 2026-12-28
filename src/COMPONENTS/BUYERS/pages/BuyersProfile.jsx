@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { Icon } from "@iconify/react";
 import { useAuth } from "../../../context/HybridAuthContext";
 import { api } from "../../../services/dataService";
-import toast, { Toaster } from "react-hot-toast";
+import toast from "react-hot-toast";
 import { motion, AnimatePresence } from "framer-motion";
 
 const BuyersProfile = () => {
@@ -260,7 +260,6 @@ const BuyersProfile = () => {
 
   return (
     <main className="w-full max-w-6xl mx-auto p-4 md:p-8 font-[Poppins] relative">
-      <Toaster position="top-right" />
 
       {/* Uploading Backdrop Overlay */}
       <AnimatePresence>

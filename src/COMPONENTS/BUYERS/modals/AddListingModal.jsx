@@ -7,6 +7,7 @@ import { useAuth } from "../../../context/HybridAuthContext";
 import { api } from "../../../services/dataService";
 import { motion, AnimatePresence } from "framer-motion";
 import toast from "react-hot-toast";
+import { farmerName, formatDate, formatPrice, isSoldOut, listingPhoto } from "../../../services/listingView";
 
 const AddListingModal = ({ onClose, onMakeOffer, product }) => {
   const [makeOffer, setMakeOffer] = useState(false);
@@ -105,7 +106,7 @@ const AddListingModal = ({ onClose, onMakeOffer, product }) => {
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 backdrop-blur-sm overflow-y-auto font-[Poppins]">
+      <div className="fixed inset-0 z-50 flex items-start sm:items-center justify-center p-4 bg-black/65 backdrop-blur-sm overflow-y-auto font-[Poppins]">
         
         {/* Backdrop Click Handler */}
         <motion.div
@@ -144,9 +145,9 @@ const AddListingModal = ({ onClose, onMakeOffer, product }) => {
             {/* Product Image */}
             <div className="lg:col-span-5 rounded-2xl overflow-hidden bg-slate-50 border border-gray-100 h-[320px]">
               <img
-                src={product?.image || "https://images.unsplash.com/photo-1595855759920-86582396756a?w=400&auto=format&fit=crop&q=80"}
+                src={listingPhoto(product).src || Logo}
                 alt={product?.name || "Product"}
-                className="w-full h-full object-cover"
+                className={`w-full h-full ${listingPhoto(product).src ? "object-cover" : "object-contain p-16 opacity-40"}`}
               />
             </div>
 
@@ -157,11 +158,11 @@ const AddListingModal = ({ onClose, onMakeOffer, product }) => {
                   {product?.name}
                 </h2>
                 <div className="flex items-center gap-2 mt-1 text-xs font-semibold text-gray-600">
-                  <span>{product?.farmer || "Verified Farmer"}</span>
+                  <span>{farmerName(product)}</span>
                   <span className="w-1 h-1 rounded-full bg-gray-300" />
                   <div className="flex items-center gap-1 bg-amber-50 text-amber-700 px-2 py-0.5 rounded-full border border-amber-200">
                     <img src={Star} alt="Star" className="w-3.5 h-3.5" />
-                    <span>{product?.rating || "4.8"}</span>
+                    <span>{product?.rating || "No ratings yet"}</span>
                   </div>
                 </div>
               </div>
@@ -174,7 +175,7 @@ const AddListingModal = ({ onClose, onMakeOffer, product }) => {
                   </div>
                   <div>
                     <p className="text-gray-400 font-medium">Location</p>
-                    <p className="font-bold text-gray-800 truncate">{product?.location || "Available"}</p>
+                    <p className="font-bold text-gray-800 truncate">{product?.location || "Ask the farmer"}</p>
                   </div>
                 </div>
 
@@ -184,7 +185,7 @@ const AddListingModal = ({ onClose, onMakeOffer, product }) => {
                   </div>
                   <div>
                     <p className="text-gray-400 font-medium">Harvest Date</p>
-                    <p className="font-bold text-gray-800">{product?.harvestDate || "Recent"}</p>
+                    <p className="font-bold text-gray-800">{formatDate(product?.harvestDate) || "Ask the farmer"}</p>
                   </div>
                 </div>
 
@@ -193,8 +194,8 @@ const AddListingModal = ({ onClose, onMakeOffer, product }) => {
                     <Icon icon="ph:package-light" width={20} height={20} />
                   </div>
                   <div>
-                    <p className="text-gray-400 font-medium">Available Until</p>
-                    <p className="font-bold text-gray-800">{product?.availableUntil || "In Season"}</p>
+                    <p className="text-gray-400 font-medium">Grade</p>
+                    <p className="font-bold text-gray-800">{product?.tier || "Not given"}</p>
                   </div>
                 </div>
               </div>
@@ -207,7 +208,7 @@ const AddListingModal = ({ onClose, onMakeOffer, product }) => {
                 </div>
                 <div className="text-right">
                   <p className="text-xs text-gray-400 font-medium">Unit Price</p>
-                  <p className="text-base font-bold text-[#3D8236] mt-0.5">{product?.price}</p>
+                  <p className="text-base font-bold text-[#3D8236] mt-0.5">{formatPrice(product?.price)}</p>
                 </div>
               </div>
 
@@ -215,20 +216,22 @@ const AddListingModal = ({ onClose, onMakeOffer, product }) => {
               <div>
                 <h3 className="text-sm font-bold text-gray-900 mb-1">Description</h3>
                 <p className="text-xs text-gray-600 font-inter leading-relaxed">
-                  {product?.description || "Fresh farm produce harvested directly under optimal organic conditions."}
+                  {product?.description || "The farmer hasn’t added a description."}
                 </p>
               </div>
 
               {/* CTA Button */}
+              {!isSoldOut(product) && (
               <motion.button
                 whileHover={{ scale: 1.01 }}
                 whileTap={{ scale: 0.98 }}
-                onClick={() => setMakeOffer(true)}
+                onClick={() => (onMakeOffer ? onMakeOffer() : setMakeOffer(true))}
                 className="w-full py-3.5 bg-[#3D8236] hover:bg-[#2c7125] text-white font-semibold text-xs rounded-2xl shadow-md shadow-[#3D8236]/20 transition-all flex items-center justify-center gap-2"
               >
                 <Icon icon="solar:cart-large-minimalistic-broken" width={18} height={18} />
                 <span>Make an Offer</span>
               </motion.button>
+              )}
             </div>
           </div>
 

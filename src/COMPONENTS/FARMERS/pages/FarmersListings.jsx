@@ -4,7 +4,7 @@ import { productList } from "../data/productsData";
 import FarmersListingCard from "../components/FarmersListingCard";
 import { useAuth } from "../../../context/HybridAuthContext";
 import { api, subscribeLiveData } from "../../../services/dataService";
-import toast, { Toaster } from "react-hot-toast";
+import toast from "react-hot-toast";
 import { motion, AnimatePresence } from "framer-motion";
 
 const FarmersListings = () => {
@@ -208,7 +208,6 @@ const FarmersListings = () => {
 
   return (
     <main className="w-full max-w-7xl mx-auto space-y-6 font-[Poppins] p-4 md:p-8">
-      <Toaster position="top-right" />
 
       {/* Header Toolbar */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-6 rounded-3xl border border-gray-100 shadow-sm">

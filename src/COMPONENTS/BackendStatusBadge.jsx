@@ -38,7 +38,7 @@ export default function BackendStatusBadge() {
       aria-live="polite"
     >
       <span className={`h-2 w-2 shrink-0 rounded-full ${backend.wakingUp ? "animate-pulse bg-amber-500" : "bg-current"}`} />
-      <span className="truncate">{label}</span>
+      <span className="sr-only truncate sm:not-sr-only">{label}</span>
     </span>
   );
 }

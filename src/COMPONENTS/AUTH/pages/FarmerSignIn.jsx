@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Icon } from "@iconify/react";
-import Img from "../../../assets/img/signinimg.png";
-import { NavLink, useNavigate } from "react-router-dom";
+import Img from "../../../assets/img/signinimg.webp";
+import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../../../context/HybridAuthContext";
 import { api } from "../../../services/dataService";
 import { toast } from "react-toastify";
@@ -19,6 +19,7 @@ const FarmerSignIn = () => {
   const [resetLoading, setResetLoading] = useState(false);
 
   const navigate = useNavigate();
+  const location = useLocation();
   const { signIn } = useAuth();
 
   const handleChange = (e) => {
@@ -33,7 +34,7 @@ const FarmerSignIn = () => {
     try {
       const response = await signIn(formData.email, formData.password, "farmer");
       toast.success(response?.accountConnected ? "Your account has been connected to the new server." : "Logged in as farmer!");
-      navigate("/farmersoverview");
+      navigate(location.state?.from?.pathname || "/farmersoverview", { replace: true });
     } catch (error) {
       console.error("Login error:", error);
       toast.error(error.message || "Something went wrong. Try again.");
@@ -206,6 +207,8 @@ const FarmerSignIn = () => {
                     <input
                       type='email'
                       name='email'
+                      autoComplete='email'
+                      aria-label='Email address'
                       required
                       placeholder='farmer@example.com'
                       value={formData.email}
@@ -240,6 +243,8 @@ const FarmerSignIn = () => {
                     <input
                       type={showPassword ? "text" : "password"}
                       name='password'
+                      autoComplete='current-password'
+                      aria-label='Password'
                       required
                       placeholder='••••••••'
                       value={formData.password}
@@ -255,6 +260,7 @@ const FarmerSignIn = () => {
                     <button
                       type='button'
                       onClick={() => setShowPassword((prev) => !prev)}
+                      aria-label={showPassword ? "Hide password" : "Show password"}
                       className='absolute right-4 text-gray-400 hover:text-gray-600 focus:outline-none'
                     >
                       <Icon
