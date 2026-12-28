@@ -40,7 +40,7 @@ const Cards = ({
     <motion.div
       
       transition={{ duration: 0.2, ease: "easeOut" }}
-      className="max-w-[452px] w-full bg-white rounded-3xl p-5 border border-gray-100 shadow-sm hover:shadow-md transition-all flex flex-col justify-between"
+      className="max-w-[452px] w-full bg-white rounded-3xl p-5 shadow-sm hover:shadow-md transition-all flex flex-col justify-between"
     >
       {/* Produce Image with Floating Rating Badge */}
       <div className="relative w-full h-56 sm:h-64 rounded-2xl overflow-hidden bg-slate-50 border border-gray-100 mb-4 group">
@@ -105,7 +105,7 @@ const Cards = ({
           whileHover={{ scale: 1.02 }}
           whileTap={{ scale: 0.97 }}
           onClick={() => setActiveModal("offer")}
-          className="w-full sm:flex-1 py-3 px-4 rounded-2xl bg-brand hover:bg-brand-dark text-white text-sm font-semibold transition-all text-center"
+          className="w-full sm:flex-1 py-3 px-4 rounded-full bg-brand hover:bg-brand-dark text-white text-sm font-semibold transition-all text-center"
         >
           Make an Offer
         </motion.button>

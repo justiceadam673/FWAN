@@ -82,7 +82,7 @@ const BuyersCollectionCard = ({
           whileHover={{ scale: 1.02 }}
           whileTap={{ scale: 0.97 }}
           onClick={onMakeOffer}
-          className="flex-1 bg-brand hover:bg-brand-dark text-white rounded-2xl py-2.5 text-sm font-semibold transition-all text-center"
+          className="flex-1 bg-brand hover:bg-brand-dark text-white rounded-full py-2.5 text-sm font-semibold transition-all text-center"
         >
           Make Offer
         </motion.button>

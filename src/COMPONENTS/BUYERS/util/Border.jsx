@@ -8,13 +8,13 @@ const Border = ({
   overviewIcon,
   overviewDigits,
   overviewHistory,
-  color = "#3D8236", // Default to brand green if not provided
+  color = "#5b1f6d",
 }) => {
   return (
     <motion.div
       whileHover={{ y: -4, scale: 1.01 }}
       transition={{ duration: 0.2, ease: "easeOut" }}
-      className="flex w-full p-6 flex-col justify-between gap-4 rounded-3xl border border-gray-100 bg-white shadow-sm"
+      className="flex w-full p-6 flex-col justify-between gap-4 rounded-3xl bg-white shadow-sm"
     >
       {/* Header & Icon Row */}
       <div className="flex w-full items-center justify-between">

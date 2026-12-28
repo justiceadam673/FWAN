@@ -1,4 +1,6 @@
+import { motion } from "framer-motion";
 import { Icon } from "@iconify/react";
+import Produce from "../../GENERAL-UTILITY/Produce";
 import ListingResults from "./ListingResults";
 
 /** Search box and sort menu. `browser` comes from useListingBrowser. */
@@ -6,18 +8,18 @@ export const ListingFilters = ({ browser }) => (
   <div className='flex flex-col gap-3 sm:flex-row'>
     <label className='relative flex-1'>
       <span className='sr-only'>Search by produce, farmer or place</span>
-      <Icon icon='ri:search-line' className='absolute left-4 top-1/2 -translate-y-1/2 text-brand' width={20} height={20} />
+      <Icon icon='lucide:search' className='absolute left-5 top-1/2 z-10 -translate-y-1/2' width={20} height={20} />
       <input
         type='search'
         value={browser.search}
         onChange={(event) => browser.setSearch(event.target.value)}
         placeholder='Search produce, farmer or place'
-        className='field pl-12'
+        className='field rounded-full pl-13'
       />
     </label>
     <label className='sm:w-56'>
       <span className='sr-only'>Sort listings</span>
-      <select value={browser.sort} onChange={(event) => browser.setSort(event.target.value)} className='field'>
+      <select value={browser.sort} onChange={(event) => browser.setSort(event.target.value)} className='field rounded-full px-5 font-medium'>
         <option value='newest'>Newest first</option>
         <option value='priceLow'>Price: low to high</option>
         <option value='priceHigh'>Price: high to low</option>
@@ -41,12 +43,10 @@ export const ListingBrowserResults = ({ browser }) => {
               type='button'
               aria-pressed={product === name}
               onClick={() => setProduct(name)}
-              className={`min-h-11 shrink-0 rounded-full border px-4 text-sm font-medium transition-colors ${
-                product === name
-                  ? "border-brand bg-brand text-white"
-                  : "border-gray-300 bg-white text-gray-700 hover:border-brand hover:text-brand-dark"
-              }`}
+              className={`relative isolate flex min-h-12 shrink-0 items-center gap-2 rounded-full pr-5 font-semibold transition-colors duration-300 ${name ? "pl-2.5" : "pl-5"} ${product === name ? "text-white" : "bg-white hover:bg-zest"}`}
             >
+              {product === name && <motion.span layoutId='produce-chip' transition={{ type: "spring", stiffness: 400, damping: 32 }} className='absolute inset-0 -z-10 rounded-full bg-deep' />}
+              {name && <Produce name={name} className='h-8 w-8' />}
               {name || "All produce"}
             </button>
           ))}
@@ -54,7 +54,7 @@ export const ListingBrowserResults = ({ browser }) => {
       )}
 
       {!loading && listings.length > 0 && (
-        <p className='mb-4 mt-5 text-gray-600' aria-live='polite'>
+        <p className='mb-4 mt-6 font-medium text-gray-600' aria-live='polite'>
           {results.length} {results.length === 1 ? "listing" : "listings"}
         </p>
       )}
@@ -66,8 +66,8 @@ export const ListingBrowserResults = ({ browser }) => {
         wakingUp={wakingUp}
         onRetry={reload}
         empty={
-          <div className='rounded-3xl border border-gray-200 bg-white px-6 py-14 text-center'>
-            <p className='text-lg font-semibold'>
+          <div className='rounded-3xl bg-sky px-6 py-14 text-center'>
+            <p className='font-display text-xl font-bold tracking-tight'>
               {listings.length ? "Nothing matches your search" : "No produce is listed yet"}
             </p>
             {listings.length > 0 && (

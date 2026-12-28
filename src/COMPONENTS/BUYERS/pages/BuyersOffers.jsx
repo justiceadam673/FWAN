@@ -24,18 +24,18 @@ const Test = () => {
     control: (provided, state) => ({
       ...provided,
       backgroundColor: "#F8FAFC",
-      borderColor: state.isFocused ? "#3D8236" : "#E2E8F0",
+      borderColor: state.isFocused ? "#5b1f6d" : "#E2E8F0",
       borderRadius: "1rem",
       padding: "2px 4px",
       boxShadow: state.isFocused ? "0 0 0 3px rgba(61, 130, 54, 0.1)" : "none",
       "&:hover": {
-        borderColor: "#3D8236",
+        borderColor: "#5b1f6d",
       },
     }),
     option: (provided, state) => ({
       ...provided,
       backgroundColor: state.isSelected
-        ? "#3D8236"
+        ? "#5b1f6d"
         : state.isFocused
         ? "#F1F5F9"
         : "white",
@@ -85,7 +85,7 @@ const Test = () => {
       {/* Hero Greeting Card */}
       <motion.div
         variants={itemVariants}
-        className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 bg-white p-6 md:p-8 rounded-3xl border border-gray-100 shadow-sm"
+        className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 bg-white p-6 md:p-8 rounded-3xl shadow-sm"
       >
         <div className="space-y-1.5">
           <h1 className="text-2xl md:text-3xl lg:text-4xl font-bold text-gray-900 tracking-tight">
@@ -114,7 +114,7 @@ const Test = () => {
       {/* Browse Listings Section */}
       <motion.div
         variants={itemVariants}
-        className="bg-white rounded-3xl border border-gray-100 shadow-sm p-6 md:p-8 space-y-6"
+        className="bg-white rounded-3xl shadow-sm p-6 md:p-8 space-y-6"
       >
         {/* Header & Status Filter Toolbar */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-gray-100 pb-6">

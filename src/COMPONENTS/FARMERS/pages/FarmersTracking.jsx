@@ -155,7 +155,7 @@ const FarmersTracking = () => {
         className="flex flex-col sm:flex-row sm:items-center justify-between gap-4"
       >
         <div>
-          <h1 className="text-[28px] leading-tight font-bold md:text-4xl">Your deliveries</h1>
+          <h1 className="text-[26px] leading-tight font-extrabold md:text-[40px]">Your deliveries</h1>
           <p className="mt-1 text-base text-gray-600">
             See where each order is on its way to the buyer.
           </p>
@@ -175,7 +175,7 @@ const FarmersTracking = () => {
 
       {trip && activeProvider.startsWith("express") && (
         <div className="flex flex-wrap gap-3">
-          <button type="button" onClick={startDemoDelivery} disabled={!trip} className="rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
+          <button type="button" onClick={startDemoDelivery} disabled={!trip} className="rounded-full bg-brand px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
             Start demo delivery
           </button>
           <button type="button" onClick={toggleLiveLocation} disabled={!trip} className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 disabled:opacity-50">
@@ -185,7 +185,7 @@ const FarmersTracking = () => {
       )}
 
       {!trip && (
-        <div className="rounded-3xl border border-gray-200 bg-white px-6 py-16 text-center">
+        <div className="rounded-3xl bg-white px-6 py-16 text-center">
           <Icon icon="lucide:truck" width={44} height={44} className="mx-auto text-brand" />
           <p className="mt-4 text-lg font-semibold">Nothing is on the road yet</p>
           <p className="mt-1 text-gray-600">Paid orders show here once they’re sent out.</p>
@@ -197,7 +197,7 @@ const FarmersTracking = () => {
       {/* Map & Live Progress Card */}
       <motion.div
         variants={itemVariants}
-        className="bg-white p-6 rounded-3xl border border-gray-100 shadow-sm space-y-6"
+        className="bg-white p-6 rounded-3xl shadow-sm space-y-6"
       >
         <div className="flex justify-between items-center">
           <h2 className="text-base font-bold text-gray-900 flex items-center gap-2">
@@ -292,7 +292,7 @@ const FarmersTracking = () => {
       {/* Products In Transit Section */}
       <motion.div
         variants={itemVariants}
-        className="bg-white p-6 rounded-3xl border border-gray-100 shadow-sm space-y-4"
+        className="bg-white p-6 rounded-3xl shadow-sm space-y-4"
       >
         <div className="flex items-center justify-between">
           <div>

@@ -8,7 +8,7 @@ import { useAuth } from "../../../context/HybridAuthContext";
 import { api } from "../../../services/dataService";
 import { motion, AnimatePresence } from "framer-motion";
 import toast from "react-hot-toast";
-import { farmerName, formatDate, formatPrice, isSoldOut, listingPhoto } from "../../../services/listingView";
+import { farmerName, formatDate, formatPrice, isSoldOut } from "../../../services/listingView";
 
 const AddListingModal = ({ onClose, onMakeOffer, product }) => {
   const [makeOffer, setMakeOffer] = useState(false);
@@ -107,7 +107,7 @@ const AddListingModal = ({ onClose, onMakeOffer, product }) => {
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-50 flex items-start sm:items-center justify-center p-4 bg-black/65  overflow-y-auto">
+      <div className="fixed inset-0 z-50 flex items-start sm:items-center justify-center p-4 bg-deep/70 overflow-y-auto">
         
         {/* Backdrop Click Handler */}
         <motion.div
@@ -120,14 +120,14 @@ const AddListingModal = ({ onClose, onMakeOffer, product }) => {
 
         {/* Modal Window Container */}
         <motion.div
-          initial={{ opacity: 0, scale: 0.95, y: 20 }}
+          initial={{ opacity: 0, scale: 0.9, y: 60 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.95, y: 20 }}
-          transition={{ type: "spring", stiffness: 300, damping: 25 }}
+          exit={{ opacity: 0, scale: 0.9, y: 60 }}
+          transition={{ type: "spring", stiffness: 260, damping: 22 }}
           className="bg-white rounded-3xl p-6 md:p-8 max-w-4xl w-full max-h-[90vh] overflow-y-auto relative z-10 space-y-6 shadow-2xl border border-gray-100 my-8"
         >
           {/* Header Navigation */}
-          <div className="flex justify-between items-center border-b border-gray-100 pb-4">
+          <div className="flex justify-between items-center pb-1">
             <img src={Logo} alt="Logo" className="h-8 object-contain" />
             <motion.button
               whileHover={{ scale: 1.02 }}
@@ -145,7 +145,7 @@ const AddListingModal = ({ onClose, onMakeOffer, product }) => {
             
             {/* Product Image */}
             <div className="lg:col-span-5">
-              <ProducePhoto src={listingPhoto(product).src} className="h-56 w-full lg:h-80" />
+              <ProducePhoto src={product?.image} name={product?.name} large className="h-56 w-full lg:h-80" />
             </div>
 
             {/* Product Details */}
@@ -165,9 +165,9 @@ const AddListingModal = ({ onClose, onMakeOffer, product }) => {
               </div>
 
               {/* Specs Grid */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-50 p-4 rounded-2xl border border-gray-100 text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-canvas p-4 rounded-2xl text-sm">
                 <div className="flex items-center gap-2.5">
-                  <div className="p-2 rounded-xl bg-emerald-50 text-brand">
+                  <div className="p-2 rounded-full bg-white text-ink">
                     <Icon icon="weui:location-outlined" width={20} height={20} />
                   </div>
                   <div>
@@ -177,7 +177,7 @@ const AddListingModal = ({ onClose, onMakeOffer, product }) => {
                 </div>
 
                 <div className="flex items-center gap-2.5">
-                  <div className="p-2 rounded-xl bg-emerald-50 text-brand">
+                  <div className="p-2 rounded-full bg-white text-ink">
                     <Icon icon="formkit:date" width={18} height={18} />
                   </div>
                   <div>
@@ -187,7 +187,7 @@ const AddListingModal = ({ onClose, onMakeOffer, product }) => {
                 </div>
 
                 <div className="flex items-center gap-2.5">
-                  <div className="p-2 rounded-xl bg-emerald-50 text-brand">
+                  <div className="p-2 rounded-full bg-white text-ink">
                     <Icon icon="ph:package-light" width={20} height={20} />
                   </div>
                   <div>
@@ -198,14 +198,14 @@ const AddListingModal = ({ onClose, onMakeOffer, product }) => {
               </div>
 
               {/* Quantity & Price Row */}
-              <div className="flex items-center justify-between bg-white border border-gray-100 p-4 rounded-2xl shadow-sm">
+              <div className="flex items-center justify-between bg-zest p-5 rounded-2xl">
                 <div>
-                  <p className="text-xs text-gray-400 font-medium">Available</p>
+                  <p className="text-sm font-medium">Available</p>
                   <p className="text-base font-bold text-gray-900 mt-0.5">{product?.quantity}</p>
                 </div>
                 <div className="text-right">
-                  <p className="text-xs text-gray-400 font-medium">Price</p>
-                  <p className="text-2xl font-bold text-brand-dark mt-0.5">{formatPrice(product?.price)}</p>
+                  <p className="text-sm font-medium">Price</p>
+                  <p className="font-display text-xl sm:text-2xl font-extrabold tracking-tight mt-0.5">{formatPrice(product?.price)}</p>
                 </div>
               </div>
 
@@ -223,7 +223,7 @@ const AddListingModal = ({ onClose, onMakeOffer, product }) => {
                 whileHover={{ scale: 1.01 }}
                 whileTap={{ scale: 0.98 }}
                 onClick={() => (onMakeOffer ? onMakeOffer() : setMakeOffer(true))}
-                className="w-full py-3.5 bg-brand hover:bg-brand-dark text-white font-semibold text-sm rounded-2xl transition-all flex items-center justify-center gap-2"
+                className="w-full py-3.5 bg-brand hover:bg-brand-dark text-white font-semibold text-sm rounded-full transition-all flex items-center justify-center gap-2"
               >
                 <Icon icon="solar:cart-large-minimalistic-broken" width={18} height={18} />
                 <span>Make an offer</span>
@@ -241,7 +241,7 @@ const AddListingModal = ({ onClose, onMakeOffer, product }) => {
                 whileTap={{ scale: 0.98 }}
                 onClick={() => setShowReviewForm(!showReviewForm)}
                 disabled={hasReviewed}
-                className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all ${
+                className={`flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold transition-all ${
                   hasReviewed
                     ? "bg-gray-100 text-gray-400 cursor-not-allowed"
                     : "bg-emerald-50 text-brand border border-emerald-200 hover:bg-emerald-100"
@@ -294,7 +294,7 @@ const AddListingModal = ({ onClose, onMakeOffer, product }) => {
                       whileTap={{ scale: 0.98 }}
                       disabled={submitting}
                       onClick={handleAddReview}
-                      className={`px-5 py-2.5 rounded-xl text-white text-xs font-semibold shadow-sm transition-all ${
+                      className={`px-5 py-2.5 rounded-full text-white text-xs font-semibold shadow-sm transition-all ${
                         submitting ? "bg-gray-400 cursor-not-allowed" : "bg-brand hover:bg-brand-dark"
                       }`}
                     >

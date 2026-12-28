@@ -1,6 +1,6 @@
-const good = "bg-brand-soft text-brand-dark";
-const waiting = "bg-[#fdf0cf] text-[#7a4f00]";
-const bad = "bg-red-50 text-red-700";
+const good = "bg-emerald-100 text-emerald-700";
+const waiting = "bg-sun/45 text-ink";
+const bad = "bg-red-100 text-red-800";
 const neutral = "bg-gray-100 text-gray-700";
 
 const tones = {

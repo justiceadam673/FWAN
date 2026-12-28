@@ -212,7 +212,7 @@ const FarmersListings = () => {
       {/* Header Toolbar */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-[28px] leading-tight font-bold md:text-4xl">Your listings</h1>
+          <h1 className="text-[26px] leading-tight font-extrabold md:text-[40px]">Your listings</h1>
         </div>
 
         {/* Action Button */}
@@ -220,7 +220,7 @@ const FarmersListings = () => {
           whileHover={{ scale: 1.02 }}
           whileTap={{ scale: 0.98 }}
           onClick={() => setShowModal(true)}
-          className="bg-brand hover:bg-brand-dark text-white font-semibold text-sm py-3 px-5 rounded-2xl flex items-center justify-center gap-2 transition-all"
+          className="bg-brand hover:bg-brand-dark text-white font-semibold text-sm py-3 px-5 rounded-full flex items-center justify-center gap-2 transition-all"
         >
           <Icon icon="lucide:plus" width={20} height={20} />
           <span>List produce</span>
@@ -280,10 +280,10 @@ const FarmersListings = () => {
         variants={containerVariants}
         initial="hidden"
         animate="visible"
-        className={filteredListings.length ? "divide-y divide-gray-200 overflow-hidden rounded-3xl border border-gray-200 bg-white" : ""}
+        className={filteredListings.length ? "divide-y divide-gray-200 overflow-hidden rounded-3xl bg-white" : ""}
       >
         {filteredListings.length === 0 ? (
-          <div className="text-center py-16 bg-white rounded-3xl border border-gray-100 shadow-sm">
+          <div className="text-center py-16 bg-white rounded-3xl shadow-sm">
             <Icon icon="lucide:package-open" className="mx-auto w-12 h-12 text-gray-300 mb-3" />
             <h3 className="text-gray-800 font-semibold text-base">No listings to show</h3>
             <p className="text-gray-400 text-xs mt-1">
@@ -304,7 +304,7 @@ const FarmersListings = () => {
       {/* List your produce Modal */}
       <AnimatePresence>
         {showModal && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60  overflow-y-auto">
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-deep/70  overflow-y-auto">
             <motion.div
               initial={{ opacity: 0, scale: 0.95, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -482,7 +482,7 @@ const FarmersListings = () => {
                             setImageFile(null);
                             setImagePreview(null);
                           }}
-                          className="absolute top-1.5 right-1.5 p-1 rounded-full bg-black/60 text-white hover:bg-black transition-colors"
+                          className="absolute top-1.5 right-1.5 p-1 rounded-full bg-deep/70 text-white hover:bg-black transition-colors"
                         >
                           <Icon icon="mdi:close" width={14} height={14} />
                         </button>
@@ -511,7 +511,7 @@ const FarmersListings = () => {
                   type="button"
                   disabled={isLoading}
                   onClick={handleAddListing}
-                  className={`px-6 py-2.5 rounded-2xl text-white text-xs font-semibold flex items-center justify-center gap-2 transition-all ${
+                  className={`px-6 py-2.5 rounded-full text-white text-xs font-semibold flex items-center justify-center gap-2 transition-all ${
                     isLoading ? "bg-gray-400 cursor-not-allowed" : "bg-brand hover:bg-brand-dark"
                   }`}
                 >

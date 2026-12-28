@@ -57,7 +57,7 @@ const NotificationsPage = ({ listingPath, offerPath }) => {
   return (
     <div className='mx-auto max-w-3xl'>
       <div className='mb-6 flex flex-wrap items-center justify-between gap-3'>
-        <h1 className='text-[28px] font-bold leading-tight md:text-4xl'>Notifications</h1>
+        <h1 className='text-[26px] font-extrabold leading-tight md:text-[40px]'>Notifications</h1>
         {notifications.some((item) => !item.read) && (
           <button type='button' onClick={markAllAsRead} className='btn-outline px-4 text-sm'>Mark all as read</button>
         )}
@@ -66,21 +66,21 @@ const NotificationsPage = ({ listingPath, offerPath }) => {
       {failed && <p role='alert' className='mb-4 text-red-700'>We couldn’t load your notifications. Try again shortly.</p>}
 
       {notifications.length === 0 && !failed ? (
-        <div className='rounded-3xl border border-gray-200 bg-white px-6 py-16 text-center'>
+        <div className='rounded-3xl bg-white px-6 py-16 text-center'>
           <Icon icon='lucide:bell' width={44} height={44} className='mx-auto text-brand' />
           <p className='mt-4 text-lg font-semibold'>No notifications yet</p>
           <p className='mt-1 text-gray-600'>We’ll tell you here when something happens with your offers.</p>
         </div>
       ) : (
-        <ul className='divide-y divide-gray-200 overflow-hidden rounded-3xl border border-gray-200 bg-white empty:hidden'>
+        <ul className='space-y-2.5 empty:hidden'>
           {notifications.map((item) => (
             <li key={item.id}>
               <button
                 type='button'
                 onClick={() => open(item)}
-                className={`flex w-full items-start gap-4 p-4 text-left hover:bg-gray-50 sm:p-5 ${item.read ? "" : "bg-brand-soft"}`}
+                className={`flex w-full items-start gap-4 rounded-3xl p-4 text-left transition duration-300 hover:translate-x-1.5 sm:p-5 ${item.read ? "bg-white" : "bg-zest"}`}
               >
-                <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${item.read ? "bg-gray-100 text-gray-600" : "bg-brand text-white"}`}>
+                <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${item.read ? "bg-gray-100 text-gray-600" : "bg-deep text-white"}`}>
                   <Icon icon={icons[item.type] || "mdi:bell"} width={22} height={22} />
                 </span>
                 <span className='min-w-0'>

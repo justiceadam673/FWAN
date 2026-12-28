@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
-import { farmerName, featuredListings, filterListings, formatPrice, formatQuantity, listingPhoto } from "./listingView";
+import { pepperColor, produceKind } from "./produceKind";
+import { farmerName, featuredListings, filterListings, formatPrice, formatQuantity } from "./listingView";
 
 const listing = (over) => ({ id: "1", prod: "Tomatoes", price: 100, quantity: "2 basket", createdAt: "2026-01-01", status: "In Stock", ...over });
 
@@ -34,9 +35,11 @@ it("features only listings people can buy", () => {
   expect(featuredListings(items, 3).map((item) => item.id)).toEqual(["ok"]);
 });
 
-it("labels stand-in photos", () => {
-  expect(listingPhoto(listing({ image: "" })).isSample).toBe(true);
-  expect(listingPhoto(listing({ image: "https://x/y.png" }))).toEqual({ src: "https://x/y.png", isSample: false });
+it("picks a drawing from the crop's name", () => {
+  expect(["Irish Potatoes", "Chilli pepper", "Yellow pepper", "Onion Bulb", "Apple"].map(produceKind)).toEqual(["potato", "chilli", "pepper", "onion", "apple"]);
+  expect(produceKind("Pineapple")).toBe("sprout");
+  expect(produceKind("Cocoa")).toBe("sprout");
+  expect(pepperColor("Green pepper")).toBe("green");
 });
 
 it("pluralises counted units only", () => {

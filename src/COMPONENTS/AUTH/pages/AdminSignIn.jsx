@@ -1,7 +1,6 @@
 import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import SignInForm from "../components/SignInForm";
-import photo from "../../../assets/img/harvest.webp";
 import { useAuth } from "../../../context/HybridAuthContext";
 import { api } from "../../../services/dataService";
 
@@ -28,7 +27,7 @@ export default function AdminSignIn() {
 
   return (
     <SignInForm
-      image={photo}
+      role='admin'
       message='Keep the market running'
       title='Administrator sign in'
       subtitle='Manage Fwan users, listings and payments.'

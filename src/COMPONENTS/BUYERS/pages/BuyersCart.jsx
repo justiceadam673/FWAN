@@ -141,18 +141,18 @@ const BuyersCart = () => {
 
   return (
     <div>
-      <h1 className="mb-6 text-[28px] font-bold leading-tight md:text-4xl">Your offers and orders</h1>
+      <h1 className="mb-6 text-[26px] font-extrabold leading-tight md:text-[40px]">Your offers and orders</h1>
       {loading && <p className="mb-4 text-sm text-gray-500">Loading offers...</p>}
       {error && <p role="alert" className="mb-4 text-sm text-red-700">{error}</p>}
       {!loading && !error && offers.length === 0 && (
-        <div className="rounded-3xl border border-gray-200 bg-white px-6 py-16 text-center">
+        <div className="rounded-3xl bg-white px-6 py-16 text-center">
           <p className="text-lg font-semibold">You haven’t made an offer yet</p>
           <p className="mt-1 text-gray-600">Find something fresh and name your price.</p>
           <Link to="/buyersoverview" className="btn-primary mt-5">Browse the market</Link>
         </div>
       )}
       {offers.length === 0 ? null : !isMobile ? (
-        <div className='overflow-x-auto rounded-3xl border border-gray-200 bg-white'>
+        <div className='overflow-x-auto rounded-3xl bg-white'>
           <table className='w-full table-auto text-sm'>
             <thead className='bg-gray-50 text-left text-gray-600'>
               <tr>
